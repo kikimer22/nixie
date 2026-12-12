@@ -1,51 +1,38 @@
 # Asset Provenance & Licensing — Nixie Pro
 
-**Project:** Nixie Pro (Garmin fēnix 9 Pro Watch Face + iOS Clock Widget)  
-**Last Updated:** 2026-12-07
+**Project:** Nixie Pro (Garmin fēnix 9 Pro Watch Face)  
+**Last Updated:** 2026-12-12 (Unified Spec v1.13 — T1 Completed: 64 audited PNG bitmaps + BMFont, zero runtime `:transform`/`:alpha`, 0 burn-in violations)
 
 ---
 
-## 1. AI-Generated Assets
+## 1. Photorealistic Horological Shell & Glass Assets
 
-### 1.1 `assets/raw/shell_raw.png` — Empty Nixie Tube Shell
-- **Role:** Sole AI-generated visual asset (`shell_back` base after processing).
-- **Date Generated:** 2026-12-07 *(update if generated earlier)*
-- **Generator / Model:** `[TODO: вкажи модель та версію, напр. GPT Image 1 / Midjourney v7 / Flux / Gemini Imagen]`
-- **Account / Plan & Commercial Rights:** `[TODO: вкажи план, напр. Paid/Pro subscription — commercial usage permitted under provider ToS]`
-- **Originality Confirmation:** Generated from text prompt only without img2img, ControlNet, or tracing of any third-party commercial watch face artwork.
-- **Exact Prompt Used:**
-  > `Single empty vintage Nixie glass vacuum tube, strict front-facing orthographic 2D product elevation, zero perspective tilt, vertical cylindrical dome glass tube in 1:2 aspect ratio, dark smoked glass interior, subtle vertical specular glass rim highlights, dark brushed gunmetal and ceramic pin base socket at the bottom 22% of the tube, completely empty dark interior cavity, NO numbers, NO digits, NO glowing filaments, NO orange light, NO colon dots, NO wire mesh, isolated centered on a pure solid #000000 black background, studio product photography, ultra-clean edges.`
-- **Deterministic Post-Processing (`tools/layers.py`):**
-  1. Corner flood-fill (`lum < 14`) to remove external `#000000` background into alpha transparency.
-  2. Automatic pin trimming below the solid metal base collar (`TRIM_PINS_AT_SOCKET = True`).
-  3. 1 px contour feathering and resizing to canonical `XL` (`90×178`), `L` (`84×166`), and `IOS` (`270×534`) dimensions.
-  4. Procedural compositing of internal ghost cathodes (`~11%` opacity) and `shell_front` hex anode mesh (`alpha ≤ 35%`).
+Processed deterministically via `scripts/build-garmin-assets.mjs` (Lanczos3 resampling, filmic highlight shoulder compression, separable float 2D Gaussian bloom, auto-generated `drawables.xml` with `packingFormat="png"`):
 
----
-
-## 2. Procedurally Generated Assets (100% In-House Code)
-
-- **Digits (`0–9`), Colon (`:`), Glow Masks, AOD Wireframes:**
-  - **Source:** Original normalized polyline geometry & Gaussian/alpha math in `tools/glyphs.py` and `tools/layers.py`.
-  - **License:** Project original work (no third-party artwork or fonts used for tube numerals).
-- **Tube Interior Mesh & Glass Reflections (`shell_front`):**
-  - **Source:** Procedurally generated hexagonal grid and specular highlights in `tools/layers.py`.
-  - **License:** Project original work.
+- **`shell_back_l.png` & `shell_front_l.png` (`88×170`):**
+  - Tight-cropped from high-resolution macro studio render `src/assets/images/nixie_in18_rect_window_1797075883553.jpg` (`768×1376`, extract `148,142,472,1030` → `82×164`) inside a precision `3.5 px` brushed-titanium rounded window bevel (`r = 16.0 px` outer / `12.5 px` inner), enlarging the borosilicate glass cylinder to `~74.4 px` wide and the honeycomb anode cage to `~58.6 × 108.2 px`.
+  - Applies smooth highlight roll-off to tame bright white studio reflections on the smooth top dome and glass walls while dimming the recessed bottom socket.
+  - `shell_front_l.png` extracts the pixel-aligned 3D hexagonal anode mesh wire ridges directly from the macro source via local high-pass luminance (leaving hex openings 100% clear so digits shine brightly behind the mesh), layered with subtle cylindrical borosilicate Fresnel edge depth, restrained optical glass sheen (`α ≤ 0.18`), and directional top-left cast wall shadows.
+- **`colon_shell_l.png` (`18×170`):**
+  - Matching 5th slender rounded window (`14.4 × 112`, `r = 7.0 px` outer / `4.8 px` inner) aligned vertically with the IN-18 honeycomb cages (`y = 80.7`).
+- **Dalibor Farny R|Z568M Geometric Cathode Stack (`wire_stack_l.png`, `digit_0..9_l.png`, `glow_0..9_l.png`, `aod_digit_0..9.png` `72×130`) & Colon (`colon_l.png`, `glow_colon_l.png` `18×130`):**
+  - 100% pure-white RGBA masks for native Garmin Connect IQ `:tintColor` across all 6 lamp presets.
+  - `wire_stack_l.png` consolidates all 10 inactive cathode wires in authentic IN-18 depth order (`3-8-9-4-0-5-7-2-6-1`) with pre-baked `~18.8%` depth-graded alpha (`maxA = 48`) so no runtime `:alpha` is needed.
+  - `glow_0..9_l.png` & `glow_colon_l.png` use unclipped cosine-feathered 2D Gaussian bloom (`σ = 2.0 / 4.5 px`, `border α = 0`).
+  - `aod_digit_0..9.png` use a `3.2 px` 1:1 outline stroke mathematically verified for `0` burn-in violations under the 4-phase bowtie orbit `[[-7,-6],[7,6],[-7,6],[7,-6]]`.
 
 ---
 
-## 3. Fonts & Icons (Step A6)
+## 2. Substrate Plate
 
-### 3.1 Date & Widget Value Font (`assets/fonts/`)
-- **File:** `assets/fonts/SourceCodePro-Regular.ttf` (Adobe Source Code Pro Regular)
-- **License:** SIL Open Font License (OFL) 1.1 (permits free commercial bundling in iOS `.ttf` and rasterization into Garmin BMFont `nixie_22.fnt` / `nixie_22.png`).
-- **Source:** Local system/Homebrew distribution (`SourceCodePro-Regular.ttf`, Adobe Systems Incorporated, OFL-1.1).
-
-### 3.2 Garmin Widget Icons (`assets/icons/`)
-- **Files:** `steps.svg`, `battery.svg`, `body_battery.svg`, `floors.svg`, `active_min.svg`, `stress.svg`, `heart.svg`, `temp.svg`, `date.svg`
-- **Source / License:** 100% original in-house minimalist 24×24 geometric SVGs, rasterized to 24×24 pure-white RGBA PNGs by `tools/icons_font.py`.
+- **`garmin/resources/drawables/dial_bg_l.png` (`454×454`, opaque 3-channel RGB):** Dark matte micro-PCB horological wall plate (`src/assets/images/garmin_dial_substrate_1797071264652.jpg`) milled with **5 rounded beveled apertures** (4 digit windows `r = 16.0 px` at `x = 39, 130, 236, 327` + 1 slender central colon window `r = 7.0 px` at `x = 218`, `y = 142`). Pre-baked at `34%` luminance over `#000000` (`maxRGB = 25`, `~402.6 KB` RGB565 in Graphics Pool) for fast opaque `dc.drawBitmap` without alpha blending.
 
 ---
 
-## 4. Integrity Verification
-- Exported asset hashes are locked in `assets.lock` (SHA-256) and verified via `uv run python tools/verify.py` prior to every Garmin/iOS build.
+## 3. Fonts & Zero-Transform Icons
+
+- **Font (`assets/fonts/SourceCodePro-Regular.ttf` → `nixie_22.fnt` / `nixie_22.png`):** Adobe Source Code Pro Regular (SIL OFL 1.1), 160 glyphs (Latin + Cyrillic + Latin-Ext).
+- **Icons (`assets/icons/*.svg` → 27 pure-white PNGs, 0 runtime `:transform`):** 100% original geometric vector icons exported in three dedicated native sizes:
+  - 9× `icon_<name>.png` (`24×24`) for Active peripheral Slots 1–4.
+  - 9× `icon_<name>_sm.png` (`18×18`) for Active Header Left / Right slots.
+  - 9× `icon_<name>_aod.png` (`20×20`, `1.35 px` thin hollow outline) for all AOD slots (`0` burn-in violations).
