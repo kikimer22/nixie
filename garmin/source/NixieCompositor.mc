@@ -14,10 +14,10 @@ class NixieCompositor {
     private static const WIN_X as Number = 8;
     private static const WIN_Y as Number = 20;
 
-    private static const AOD_COLON_X as Number = 225;
-    private static const AOD_COLON_Y1 as Number = 202;
-    private static const AOD_COLON_Y2 as Number = 239;
-    private static const AOD_COLON_SIZE as Number = 4;
+    private static const AOD_COLON_CX as Number = 227;
+    private static const AOD_COLON_Y1 as Number = 204;
+    private static const AOD_COLON_Y2 as Number = 241;
+    private static const AOD_COLON_R as Number = 3;
 
     private static const DIGIT_IDS as Array<ResourceId> = [
         Rez.Drawables.digit_0_l,
@@ -202,10 +202,11 @@ class NixieCompositor {
             }
         }
 
-        dc.setFill(settings.aodColorOpaqueArgb);
+        dc.setPenWidth(1);
+        dc.setStroke(settings.aodColorOpaqueArgb);
         dc.setColor(settings.aodColorHex, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(AOD_COLON_X + dx, AOD_COLON_Y1 + dy, AOD_COLON_SIZE, AOD_COLON_SIZE);
-        dc.fillRectangle(AOD_COLON_X + dx, AOD_COLON_Y2 + dy, AOD_COLON_SIZE, AOD_COLON_SIZE);
+        dc.drawCircle(AOD_COLON_CX + dx, AOD_COLON_Y1 + dy, AOD_COLON_R);
+        dc.drawCircle(AOD_COLON_CX + dx, AOD_COLON_Y2 + dy, AOD_COLON_R);
     }
 
     private function composeTubesAt(targetDc as Dc, ox as Number, oy as Number, settings as NixieSettings) as Void {

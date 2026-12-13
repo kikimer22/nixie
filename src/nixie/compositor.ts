@@ -7,7 +7,7 @@ import {
 } from './assets';
 import {
   AOD_ARC_RADIUS,
-  AOD_COLON_SIZE,
+  AOD_COLON_RADIUS,
   AOD_COLON_YS,
   AOD_ORBIT,
   DATE_LINE_Y,
@@ -392,7 +392,7 @@ function drawGarminWidgets(
     drawBMFontCentered(ctx, bundle.bmfont, slot.value, cx, vy, valueRgb, alpha);
   }
 
-  const arcR = 213;
+  const arcR = AOD_ARC_RADIUS;
   const arcW = 5;
 
   // Slot 3 (Left Arc) tucked closer to center & lower right next to the 120° arc start (value y=384, icon y=407)
@@ -413,8 +413,8 @@ function drawGarminWidgets(
       ctx.strokeStyle = rgbCss(tickRgb, 1);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx + 207.5 * Math.cos(rad), cy + 207.5 * Math.sin(rad));
-      ctx.lineTo(cx + 218.5 * Math.cos(rad), cy + 218.5 * Math.sin(rad));
+      ctx.moveTo(cx + (arcR - 5.5) * Math.cos(rad), cy + (arcR - 5.5) * Math.sin(rad));
+      ctx.lineTo(cx + (arcR + 5.5) * Math.cos(rad), cy + (arcR + 5.5) * Math.sin(rad));
       ctx.stroke();
       ctx.restore();
     }
@@ -456,8 +456,8 @@ function drawGarminWidgets(
       ctx.strokeStyle = rgbCss(tickRgb, 1);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx + 207.5 * Math.cos(rad), cy + 207.5 * Math.sin(rad));
-      ctx.lineTo(cx + 218.5 * Math.cos(rad), cy + 218.5 * Math.sin(rad));
+      ctx.moveTo(cx + (arcR - 5.5) * Math.cos(rad), cy + (arcR - 5.5) * Math.sin(rad));
+      ctx.lineTo(cx + (arcR + 5.5) * Math.cos(rad), cy + (arcR + 5.5) * Math.sin(rad));
       ctx.stroke();
       ctx.restore();
     }
@@ -518,7 +518,48 @@ function drawGarminWidgets(
   ctx.restore();
 }
 
-// AMOLED-safe low-power outline widgets for AOD (2px crisp arcs/rings, thin 20x20 outline icons, 4-phase bowtie shifted)
+function drawHollowArcContour(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rInner: number,
+  rOuter: number,
+  degStart: number,
+  degEnd: number,
+  color: string,
+  fullCircle = false
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'butt';
+  if (fullCircle) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    const radStart = (degStart * Math.PI) / 180;
+    const radEnd = (degEnd * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(cx, cy, rInner, radStart, radEnd, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOuter, radStart, radEnd, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + rInner * Math.cos(radStart), cy + rInner * Math.sin(radStart));
+    ctx.lineTo(cx + rOuter * Math.cos(radStart), cy + rOuter * Math.sin(radStart));
+    ctx.moveTo(cx + rInner * Math.cos(radEnd), cy + rInner * Math.sin(radEnd));
+    ctx.lineTo(cx + rOuter * Math.cos(radEnd), cy + rOuter * Math.sin(radEnd));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// AMOLED-safe hollow-contour widgets for AOD (1px double-contour rings/arcs framing Active strokes, empty #000000 interior, thin 20x20 outline icons, [0,0]-anchored 4-phase orbit)
 function drawGarminAodWidgets(
   ctx: CanvasRenderingContext2D,
   bundle: NixieAssetBundle,
@@ -538,7 +579,7 @@ function drawGarminAodWidgets(
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // Slot 1 (Top) & Slot 2 (Bottom): thin 2px active arc (no track/halo) + thin 20x20 AOD outline icon & value
+  // Slot 1 (Top) & Slot 2 (Bottom): hollow 1px double-contour ring (r=24 & r=28) framing Active r=26 stroke + thin 20x20 AOD outline icon & value
   const ringSlots: Array<{ slot: SlotConfig; ry: number; vy: number }> = [
     { slot: aodSlots.top, ry: 46 + oy, vy: 92 + oy },
     { slot: aodSlots.bottom, ry: 408 + oy, vy: 362 + oy },
@@ -548,7 +589,17 @@ function drawGarminAodWidgets(
     if (!slot.enabled) continue;
     const prog = Math.max(0, Math.min(1, slot.progress));
     if (prog > 0.01) {
-      drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 2, rgbCss(aodRgb, 1));
+      drawHollowArcContour(
+        ctx,
+        cx,
+        ry,
+        24,
+        28,
+        -90,
+        -90 + 360 * prog,
+        rgbCss(aodRgb, 1),
+        prog >= 0.995
+      );
     }
     const ic = getGarminAodIcon(bundle, slot.metric);
     if (ic) {
@@ -560,11 +611,11 @@ function drawGarminAodWidgets(
 
   const arcR = AOD_ARC_RADIUS;
 
-  // Slot 3 (Left Arc): thin 2px active sweep at r=209 (keeps 9px bezel clearance under ±7/±6 orbit)
+  // Slot 3 (Left Arc): hollow 1px double-contour ribbon (r=210 & r=214) framing Active r=212 arc (0px radius jump!)
   if (aodSlots.left.enabled) {
     const prog = Math.max(0, Math.min(1, aodSlots.left.progress));
     if (prog > 0.01) {
-      drawArcWithCaps(ctx, cx, cy, arcR, 120, 120 + 120 * prog, 2, rgbCss(aodRgb, 1));
+      drawHollowArcContour(ctx, cx, cy, arcR - 2, arcR + 2, 120, 120 + 120 * prog, rgbCss(aodRgb, 1));
     }
     for (const deg of [120, 180, 240]) {
       const rad = (deg * Math.PI) / 180;
@@ -597,11 +648,11 @@ function drawGarminAodWidgets(
     );
   }
 
-  // Slot 4 (Right Arc): thin 2px active sweep at r=209 (keeps 9px bezel clearance under ±7/±6 orbit)
+  // Slot 4 (Right Arc): hollow 1px double-contour ribbon (r=210 & r=214) framing Active r=212 arc (0px radius jump!)
   if (aodSlots.right.enabled) {
     const prog = Math.max(0, Math.min(1, aodSlots.right.progress));
     if (prog > 0.01) {
-      drawArcWithCaps(ctx, cx, cy, arcR, 60 - 120 * prog, 60, 2, rgbCss(aodRgb, 1));
+      drawHollowArcContour(ctx, cx, cy, arcR - 2, arcR + 2, 60 - 120 * prog, 60, rgbCss(aodRgb, 1));
     }
     for (const deg of [-60, 0, 60]) {
       const rad = (deg * Math.PI) / 180;
@@ -756,7 +807,7 @@ export function renderGarminPreview(
     }
   }
 
-  // 3. AOD 3.2px Wireframe Digits (locked 1:1 on top of active digit window -> zero jump!)
+  // 3. AOD Hollow Contour Digits (outer rim tracing Active digit silhouette, empty #000000 interior -> zero jump!)
   if (aodAlpha > 0.005) {
     const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
     ctx.save();
@@ -768,11 +819,12 @@ export function renderGarminPreview(
       ctx.drawImage(tinted, Math.round(xs[idx] + wx + ox), Math.round(y0 + wy + oy));
     });
 
-    ctx.fillStyle = rgbCss(aodRgb, 1);
+    ctx.strokeStyle = rgbCss(aodRgb, 1);
+    ctx.lineWidth = 1;
     for (const dy of AOD_COLON_YS) {
-      const x0 = Math.round(cx - Math.floor(AOD_COLON_SIZE / 2) + ox);
-      const yPos = Math.round(dy + oy);
-      ctx.fillRect(x0, yPos, AOD_COLON_SIZE, AOD_COLON_SIZE);
+      ctx.beginPath();
+      ctx.arc(Math.round(cx + ox), Math.round(dy + oy), AOD_COLON_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.restore();
   }

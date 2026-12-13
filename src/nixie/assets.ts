@@ -86,7 +86,7 @@ function parseBMFont(fntText: string, atlas: HTMLImageElement): BMFontData {
   return { lineHeight, scaleW, scaleH, atlas, chars };
 }
 
-const ASSET_REV = 'v14tightglass';
+const ASSET_REV = 'v16stealthdial';
 let bundlePromise: Promise<NixieAssetBundle> | null = null;
 
 export function loadNixieAssets(): Promise<NixieAssetBundle> {

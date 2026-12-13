@@ -69,10 +69,10 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({ bundle }) 
         <div>
           <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
             <Activity className="w-4 h-4 text-orange-400" />
-            Garmin AMOLED AOD Pixel Budget ({TUBE_L.digit.join('×')} · {AOD_STROKE_PX}px Stroke)
+            Garmin AMOLED Hollow AOD Pixel Budget ({TUBE_L.digit.join('×')} · {AOD_STROKE_PX}px Wall)
           </h3>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Exact non-zero alpha pixels per aod_digit_0..9.png · Worst-case 4× digit_{report.worstAodDigit} + 4×4 colon ={' '}
+            Exact non-zero alpha pixels per aod_digit_0..9.png · Worst-case 4× hollow digit_{report.worstAodDigit} + hollow rings ={' '}
             <span className="font-mono-nixie text-zinc-200">
               {report.worstAodTotalPx.toLocaleString()} px
             </span>{' '}
@@ -83,7 +83,7 @@ export const VerificationPanel: React.FC<VerificationPanelProps> = ({ bundle }) 
         <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 pt-2">
           {report.aodDigits.map((item) => {
             const pct = (item.pixels / maxDigitPx) * 100;
-            const fourDigitCirclePct = ((item.pixels * 4 + 32) / circleArea) * 100;
+            const fourDigitCirclePct = ((item.pixels * 4 + 38) / circleArea) * 100;
             const isWorst = item.digit === report.worstAodDigit;
             return (
               <div

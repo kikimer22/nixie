@@ -43,7 +43,8 @@ const GLYPH_MIN_Y = 14.5;
 const GLYPH_MAX_Y = 107.0;
 const WIRE_STROKE_PX = 0.95;
 const ACTIVE_STROKE_PX = 4.4;
-const AOD_STROKE_PX = 3.2;
+const AOD_OUTER_R = 2.75;
+const AOD_INNER_R = 1.45;
 
 const ICON_NAMES = [
   'steps',
@@ -218,6 +219,50 @@ function rasterizeGlyphAlpha(w, h, strokes, strokePx, depthScale = 1.0, ss = 4) 
             }
           }
           if (inside) hits++;
+        }
+      }
+      alpha[y * w + x] = Math.round((hits / (ss * ss)) * 255);
+    }
+  }
+  return alpha;
+}
+
+// True hollow perimeter outline tracing the outer silhouette of the Active digit with an empty #000000 core
+function rasterizeHollowGlyphAlpha(w, h, strokes, outerR, innerR, depthScale = 1.0, ss = 4) {
+  const gw = GLYPH_MAX_X - GLYPH_MIN_X;
+  const gh = GLYPH_MAX_Y - GLYPH_MIN_Y;
+  const cx = (GLYPH_MIN_X + GLYPH_MAX_X) / 2;
+  const cy = (GLYPH_MIN_Y + GLYPH_MAX_Y) / 2;
+  const outerSq = outerR * outerR;
+  const innerSq = innerR * innerR;
+
+  const segs = [];
+  for (const poly of strokes) {
+    const pts = poly.map(([x, y]) => {
+      const bx = GLYPH_MIN_X + x * gw;
+      const by = GLYPH_MIN_Y + y * gh;
+      return [cx + (bx - cx) * depthScale, cy + (by - cy) * depthScale];
+    });
+    for (let i = 0; i < pts.length - 1; i++) {
+      segs.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]]);
+    }
+  }
+
+  const alpha = Buffer.alloc(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let hits = 0;
+      for (let sy = 0; sy < ss; sy++) {
+        const py = y + (sy + 0.5) / ss;
+        for (let sx = 0; sx < ss; sx++) {
+          const px = x + (sx + 0.5) / ss;
+          let minD2 = 1e9;
+          for (let k = 0; k < segs.length; k++) {
+            const s = segs[k];
+            const d2 = distSegSq(px, py, s[0], s[1], s[2], s[3]);
+            if (d2 < minD2) minD2 = d2;
+          }
+          if (minD2 <= outerSq && minD2 >= innerSq) hits++;
         }
       }
       alpha[y * w + x] = Math.round((hits / (ss * ss)) * 255);
@@ -754,9 +799,7 @@ async function buildDialBackdropWithFiveRectWindows() {
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  // Pre-bake 34% Active opacity directly into opaque RGB (no alpha channel -> 16-bit RGB565 in Garmin Graphics Pool,
-  // halving RAM from ~805 KB to ~402 KB and eliminating 206k alpha blends/frame since Dc.drawBitmap has no :alpha option!)
-  const DIAL_OPACITY = 0.34;
+  // Calibrated single-pass AMOLED tone curve for opaque RGB565 (survives 5/6/5-bit quantization cleanly with visible micro-PCB traces while staying dark & low-APL!)
   const outRgb = Buffer.alloc(S * S * 3);
 
   for (let y = 0; y < S; y++) {
@@ -765,7 +808,7 @@ async function buildDialBackdropWithFiveRectWindows() {
       const dist = Math.hypot(x - cx, y - cy);
       if (dist > 227) continue;
 
-      const edgeFade = dist > 223 ? Math.max(0, (227 - dist) / 4) : 1;
+      const edgeFade = dist > 222 ? Math.max(0, (227 - dist) / 5) : 1;
 
       // Precision-milled micro-PCB pockets hugging ALL 5 individual glass capsules tightly (zero giant black box, seamless dial bridges between every bulb!)
       let minCapD = 1e9;
@@ -795,25 +838,29 @@ async function buildDialBackdropWithFiveRectWindows() {
         continue;
       }
 
-      // Tight 2.4px contact ambient-occlusion lip where each glass bulb seats into the micro-PCB dial plate
-      const pocketAo = 0.42 + 0.58 * smoothstep(0.1, 2.5, minCapD);
-      const grade = 0.48 * edgeFade * pocketAo;
-      let r = data[idx * 4] * grade * DIAL_OPACITY;
-      let g = data[idx * 4 + 1] * grade * DIAL_OPACITY;
-      let b = data[idx * 4 + 2] * grade * 1.06 * DIAL_OPACITY;
+      // Tight 2.8px contact ambient-occlusion lip where each glass bulb seats into the micro-PCB dial plate
+      const pocketAo = 0.45 + 0.55 * smoothstep(0.1, 2.8, minCapD);
+      // Stealth radial vignette keeps the outer dial quiet so glowing Nixie tubes & peripheral arcs remain the focal point
+      const radialVignette = 1.0 - 0.34 * smoothstep(125, 224, dist);
+      // Quiet stealth RGB565 curve: obsidian substrate (~5..10) + delicate micro-PCB traces (~20..42), clearly visible without distracting
+      const lift = (v) => Math.pow(v / 255, 0.72) * 58;
+      const gain = edgeFade * pocketAo * radialVignette;
+      let r = lift(data[idx * 4]) * gain * 0.96;
+      let g = lift(data[idx * 4 + 1]) * gain * 0.99;
+      let b = lift(data[idx * 4 + 2]) * gain * 1.05;
 
-      // Subtle micro-machined seating rim catchlight right on the dial pocket edge (reads cleanly on AMOLED without a thick bezel)
-      if (minCapD < 2.2) {
-        const rimT = Math.exp(-(((minCapD - 0.9) / 0.52) ** 2));
-        const catchLight = (2.5 + Math.max(0, -capDot) * 10.5) * rimT;
+      // Subtle micro-machined seating rim catchlight right on the dial pocket edge
+      if (minCapD < 2.4) {
+        const rimT = Math.exp(-(((minCapD - 0.95) / 0.55) ** 2));
+        const catchLight = (4.5 + Math.max(0, -capDot) * 11.0) * rimT;
         r += catchLight * 0.92;
         g += catchLight * 0.96;
         b += catchLight * 1.06;
       }
 
-      outRgb[idx * 3] = Math.max(0, Math.min(255, Math.round(r)));
-      outRgb[idx * 3 + 1] = Math.max(0, Math.min(255, Math.round(g)));
-      outRgb[idx * 3 + 2] = Math.max(0, Math.min(255, Math.round(b)));
+      outRgb[idx * 3] = Math.max(0, Math.min(56, Math.round(r)));
+      outRgb[idx * 3 + 1] = Math.max(0, Math.min(56, Math.round(g)));
+      outRgb[idx * 3 + 2] = Math.max(0, Math.min(56, Math.round(b)));
     }
   }
 
@@ -824,7 +871,7 @@ async function buildDialBackdropWithFiveRectWindows() {
   for (const dir of OUT_DIRS) {
     fs.writeFileSync(path.join(dir, 'dial_bg_l.png'), dialPng);
   }
-  console.log('Built tight capsule-fitted opaque 34% dial_bg_l.png (454x454 RGB, zero black void between bulbs)');
+  console.log('Built RGB565-calibrated tight capsule-fitted opaque dial_bg_l.png (454x454 RGB)');
 }
 
 async function buildContainedDaliborFarnyDigitsAndColons() {
@@ -879,7 +926,15 @@ async function buildContainedDaliborFarnyDigitsAndColons() {
     );
     await savePureWhiteMask(glowAlpha, DIGIT_W, DIGIT_H, `glow_${d}_l.png`);
 
-    const aodAlpha = rasterizeGlyphAlpha(DIGIT_W, DIGIT_H, GLYPHS[d], AOD_STROKE_PX, scale, 4);
+    const aodAlpha = rasterizeHollowGlyphAlpha(
+      DIGIT_W,
+      DIGIT_H,
+      GLYPHS[d],
+      AOD_OUTER_R,
+      AOD_INNER_R,
+      scale,
+      4
+    );
     await savePureWhiteMask(aodAlpha, DIGIT_W, DIGIT_H, `aod_digit_${d}.png`);
   }
 
@@ -898,7 +953,7 @@ async function buildContainedDaliborFarnyDigitsAndColons() {
   );
   await savePureWhiteMask(glowColonAlpha, COLON_W, COLON_H, 'glow_colon_l.png');
 
-  console.log('Built wire_stack_l, active digits, smooth glows, 3.2px AOD digits & colon');
+  console.log('Built wire_stack_l, active digits, smooth glows, hollow contour AOD digits & colon');
 }
 
 async function rasterizeWhiteIconFromSvg(svgStr, size) {

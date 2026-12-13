@@ -13,8 +13,7 @@ class WidgetRenderer {
     private static const RING2_Y as Number = 408;
     private static const VAL2_Y as Number = 362;
 
-    private static const ARC_ACTIVE_R as Number = 213;
-    private static const ARC_AOD_R as Number = 209;
+    private static const ARC_R as Number = 212;
     private static const SIDE_LEFT_X as Number = 148;
     private static const SIDE_RIGHT_X as Number = 306;
     private static const SIDE_VAL_Y as Number = 384;
@@ -180,11 +179,15 @@ class WidgetRenderer {
                     } else {
                         dc.setStroke(settings.aodColorOpaqueArgb);
                         dc.setColor(mainColor, Graphics.COLOR_TRANSPARENT);
-                        dc.setPenWidth(2);
+                        dc.setPenWidth(1);
                         if (fullCircle) {
-                            dc.drawCircle(cx, cy, RING_R);
+                            dc.drawCircle(cx, cy, RING_R - 2);
+                            dc.drawCircle(cx, cy, RING_R + 2);
                         } else {
-                            dc.drawArc(cx, cy, RING_R, Graphics.ARC_CLOCKWISE, 90, endDeg);
+                            dc.drawArc(cx, cy, RING_R - 2, Graphics.ARC_CLOCKWISE, 90, endDeg);
+                            dc.drawArc(cx, cy, RING_R + 2, Graphics.ARC_CLOCKWISE, 90, endDeg);
+                            drawRadialCap(dc, cx, cy, (RING_R - 2).toFloat(), (RING_R + 2).toFloat(), 90.0f);
+                            drawRadialCap(dc, cx, cy, (RING_R - 2).toFloat(), (RING_R + 2).toFloat(), endDegFloat);
                         }
                     }
                 }
@@ -215,7 +218,7 @@ class WidgetRenderer {
         var snap = data.getMetricData(metric, settings);
         var cx = CENTER_X + dx;
         var cy = CENTER_Y + dy;
-        var radius = isSleeping ? ARC_AOD_R : ARC_ACTIVE_R;
+        var radius = ARC_R;
         var mainColor = isSleeping ? settings.aodColorHex : settings.widgetAccentHex;
         var tintOpts = isSleeping ? settings.aodTintOpts : settings.lampTintOpts;
 
@@ -229,12 +232,12 @@ class WidgetRenderer {
             dc.setColor(settings.widgetTrackHex, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, cy, radius, dir, startDeg, fullEndDeg);
             drawArcTicks(
-                dc, cx, cy, 207.5f, 218.5f, isLeft,
+                dc, cx, cy, 206.5f, 217.5f, isLeft,
                 2, settings.widgetTrackHex, settings.widgetTrackOpaqueArgb
             );
         } else {
             drawArcTicks(
-                dc, cx, cy, 206.0f, 212.0f, isLeft,
+                dc, cx, cy, 208.0f, 216.0f, isLeft,
                 1, mainColor, settings.aodColorOpaqueArgb
             );
         }
@@ -263,8 +266,11 @@ class WidgetRenderer {
                 } else {
                     dc.setStroke(settings.aodColorOpaqueArgb);
                     dc.setColor(mainColor, Graphics.COLOR_TRANSPARENT);
-                    dc.setPenWidth(2);
-                    dc.drawArc(cx, cy, radius, dir, startDeg, endDeg);
+                    dc.setPenWidth(1);
+                    dc.drawArc(cx, cy, radius - 2, dir, startDeg, endDeg);
+                    dc.drawArc(cx, cy, radius + 2, dir, startDeg, endDeg);
+                    drawRadialCap(dc, cx, cy, (radius - 2).toFloat(), (radius + 2).toFloat(), startDeg.toFloat());
+                    drawRadialCap(dc, cx, cy, (radius - 2).toFloat(), (radius + 2).toFloat(), endDegFloat);
                 }
             }
         }
@@ -324,6 +330,24 @@ class WidgetRenderer {
         var px = (cx + (radius * Math.cos(rad)) + 0.5f).toNumber();
         var py = (cy - (radius * Math.sin(rad)) + 0.5f).toNumber();
         dc.fillCircle(px, py, capR);
+    }
+
+    private function drawRadialCap(
+        dc as Dc,
+        cx as Number,
+        cy as Number,
+        rIn as Float,
+        rOut as Float,
+        deg as Float
+    ) as Void {
+        var rad = deg * DEG_TO_RAD;
+        var c = Math.cos(rad);
+        var s = Math.sin(rad);
+        var x1 = (cx + (rIn * c) + 0.5f).toNumber();
+        var y1 = (cy - (rIn * s) + 0.5f).toNumber();
+        var x2 = (cx + (rOut * c) + 0.5f).toNumber();
+        var y2 = (cy - (rOut * s) + 0.5f).toNumber();
+        dc.drawLine(x1, y1, x2, y2);
     }
 
     private function loadIcon(metric as Number, isSleeping as Boolean) as BitmapReference? {

@@ -68,11 +68,11 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
   };
 
   const formatOffset = ([x, y]: [number, number]) =>
-    `${x >= 0 ? `+${x}` : x}, ${y >= 0 ? `+${y}` : y}`;
+    `${x > 0 ? `+${x}` : x}, ${y > 0 ? `+${y}` : y}`;
 
   const shiftLabel =
     options.aodShiftMode === 'p0'
-      ? `Phase 1 (${formatOffset(AOD_ORBIT[0])})`
+      ? `Phase 1 (${formatOffset(AOD_ORBIT[0])} · 0px entry)`
       : options.aodShiftMode === 'p1'
         ? `Phase 2 (${formatOffset(AOD_ORBIT[1])})`
         : options.aodShiftMode === 'p2'
@@ -83,7 +83,7 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
 
   const specCaption =
     powerMode === 'aod'
-      ? `fēnix 9 Pro 47mm · AOD ${AOD_STROKE_PX}px (${TUBE_L.digit.join('×')}) · 4-Phase Burn-in Shift: ${shiftLabel}`
+      ? `fēnix 9 Pro 47mm · Hollow Contour AOD (${AOD_STROKE_PX}px wall · ${TUBE_L.digit.join('×')}) · Orbit: ${shiftLabel}`
       : `fēnix 9 Pro 47mm · 454×454 AMOLED · Unified L (${TUBE_L.block.join('×')} RGB565 buffer · ${TUBE_L.tube.join('×')} capsule)`;
 
   return (

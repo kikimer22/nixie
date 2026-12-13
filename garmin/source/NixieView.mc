@@ -6,10 +6,10 @@ import Toybox.WatchUi;
 
 class NixieView extends WatchUi.WatchFace {
     private static const AOD_ORBIT as Array<Array<Number>> = [
-        [-7, -4],
-        [7, 4],
-        [-3, 10],
-        [3, -10]
+        [0, 0],
+        [6, 6],
+        [-2, -8],
+        [8, -3]
     ];
 
     private static const WAKE_SCRIM_ALPHAS as Array<Number> = [200, 120, 45, 0];
@@ -24,6 +24,7 @@ class NixieView extends WatchUi.WatchFace {
     private var _wakeTimer as Timer.Timer? = null;
     private var _wakeStep as Number = 3;
     private var _isSleeping as Boolean = false;
+    private var _sleepStartMin as Number = -1;
 
     public function initialize(settings as NixieSettings, data as DataService) {
         WatchFace.initialize();
@@ -59,6 +60,8 @@ class NixieView extends WatchUi.WatchFace {
         stopWakeTimer();
         _wakeStep = 3;
         _isSleeping = true;
+        var nowClock = System.getClockTime();
+        _sleepStartMin = (nowClock.hour * 60) + nowClock.min;
         _data.setSleeping(true, _settings);
         _compositor.releaseActiveResources();
         _header.releaseActiveResources();
@@ -68,6 +71,7 @@ class NixieView extends WatchUi.WatchFace {
 
     public function onExitSleep() as Void {
         _isSleeping = false;
+        _sleepStartMin = -1;
         _settings.refreshDeviceSettings();
         _data.setSleeping(false, _settings);
         _compositor.releaseAodResources();
@@ -108,7 +112,15 @@ class NixieView extends WatchUi.WatchFace {
         if (_isSleeping) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
-            var phase = ((clock.hour * 60) + clock.min) % 4;
+            var nowMin = (clock.hour * 60) + clock.min;
+            if (_sleepStartMin < 0) {
+                _sleepStartMin = nowMin;
+            }
+            var elapsed = nowMin - _sleepStartMin;
+            if (elapsed < 0) {
+                elapsed += 1440;
+            }
+            var phase = elapsed % 4;
             var offset = AOD_ORBIT[phase];
             var dx = offset[0];
             var dy = offset[1];

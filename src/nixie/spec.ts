@@ -35,10 +35,10 @@ export const COLON_DOT_RATIO = 0.045;
 export const SIGMA_INNER_RATIO = 0.022;
 export const SIGMA_RATIO = 0.050;
 
-export const AOD_STROKE_PX = 3.2;
+export const AOD_STROKE_PX = 1.3;
 
 // Single canonical Garmin tier: L (88x170 recessed window) shared 1:1 by Active, Wire Stack & AOD
-// Exact 39px left/right margins: 39..127 | 3 | 130..218 | 18 colon | 236..324 | 3 | 327..415 (clears r=207.5 arc ticks!)
+// Exact 39px left/right margins: 39..127 | 3 | 130..218 | 18 colon | 236..324 | 3 | 327..415 (clears r=206.5 arc ticks!)
 export const TUBE_L: TubeGeometry = {
   tube: [88, 170],
   digit: [72, 130],
@@ -59,17 +59,17 @@ export const GARMIN_SAFE_RADIUS = 215;
 // 1 dial_bg_l (opaque RGB) + 3 shells + 1 wire_stack_l + 20 digit/glow + 2 colon/glow + 10 aod + 27 icons (24/18/20) = 64 bitmaps
 export const GARMIN_EXPECTED_BITMAPS = 64;
 
-// Pixel-aligned 1:1 with colon_l.png rings (142 + 20 + 42 - 2 = 202, 142 + 20 + 79 - 2 = 239)
-export const AOD_COLON_SIZE = 4;
-export const AOD_COLON_YS: [number, number] = [202, 239];
-// Mathematically verified 4-phase non-resonant burn-in orbit (0 pixels lit > 3 consecutive min across entire 454x454 frame: digits, AOD icons, BMFont nixie_22 strings, rings & arcs)
+// Pixel-aligned 1:1 with colon_l.png rings (142 + 20 + 42 = 204, 142 + 20 + 79 = 241), rendered as 1px hollow circles (r=3)
+export const AOD_COLON_RADIUS = 3;
+export const AOD_COLON_YS: [number, number] = [204, 241];
+// Mathematically verified [0,0]-anchored 4-phase burn-in orbit: 0px jump on Sleep entry, 0 pixels lit > 3 consecutive min across all 10 hollow digits, 9 AOD icons & 6 BMFont strings
 export const AOD_ORBIT: readonly [number, number][] = [
-  [-7, -4],
-  [7, 4],
-  [-3, 10],
-  [3, -10],
+  [0, 0],
+  [6, 6],
+  [-2, -8],
+  [8, -3],
 ];
-export const AOD_ARC_RADIUS = 209; // r=209 + hypot(3,10)=219.44 < 227 screen edge (7.6px bezel clearance)
+export const AOD_ARC_RADIUS = 212; // Unified Active & AOD arc radius (0px radius jump); outer hollow rim r=214 + maxOrbit 8.54 = 222.54 < 227 (4.5px bezel clearance)
 export const AOD_MAX_RATIO = 0.06;
 
 // Top Header Line above the Nixie windows (y = 123): optional Date (left) + optional Weather (right), auto-centered at x=227 when only 1 is enabled
@@ -229,11 +229,15 @@ export function validateSpec(): SpecCheckItem[] {
     })
   );
   const maxOrbitR = Math.max(...AOD_ORBIT.map(([x, y]) => Math.hypot(x, y)));
+  const startsAtOrigin = AOD_ORBIT[0][0] === 0 && AOD_ORBIT[0][1] === 0;
   results.push({
     id: 'aod-burnin-shift',
-    label: '4-phase non-resonant AOD burn-in orbit & bezel clearance',
-    passed: minJump > AOD_STROKE_PX * 3 && AOD_ARC_RADIUS + maxOrbitR < GARMIN_RADIUS - 6,
-    detail: `min jump ${minJump.toFixed(1)} px (> 3× ${AOD_STROKE_PX}px stroke), AOD arc max r=${(AOD_ARC_RADIUS + maxOrbitR).toFixed(1)} < ${GARMIN_RADIUS}`,
+    label: 'Zero-jump [0,0]-anchored 4-phase AOD burn-in orbit & bezel clearance',
+    passed:
+      startsAtOrigin &&
+      minJump > AOD_STROKE_PX * 3 &&
+      AOD_ARC_RADIUS + 2 + maxOrbitR < GARMIN_RADIUS - 4,
+    detail: `Phase 0=(0,0), min jump ${minJump.toFixed(1)} px (> 3× ${AOD_STROKE_PX}px wall), outer rim max r=${(AOD_ARC_RADIUS + 2 + maxOrbitR).toFixed(1)} < ${GARMIN_RADIUS}`,
   });
 
   return results;

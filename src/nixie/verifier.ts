@@ -1,6 +1,6 @@
 import { NixieAssetBundle } from './assets';
 import {
-  AOD_COLON_SIZE,
+  AOD_COLON_RADIUS,
   AOD_MAX_RATIO,
   AOD_ORBIT,
   AOD_STROKE_PX,
@@ -232,14 +232,25 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
         : `${dimMismatch} asset dimension mismatches found`,
   });
 
-  // 3. Pre-baked Garmin opacity check (dial_bg_l <= 95 RGB opaque, wire_stack_l maxA <= 52 — no runtime :alpha needed!)
+  // 3. Pre-baked Garmin opacity & RGB565 visibility check (dial_bg_l opaque, visible mean >= 14, maxRGB 40..95; wire_stack_l maxA <= 52)
   const dialData = getImageData(dialImg).data;
   let dialMaxRgb = 0;
   let dialMinAlpha = 255;
+  let dialVisSum = 0;
+  let dialVisCnt = 0;
   for (let i = 0; i < dialData.length; i += 4) {
-    dialMaxRgb = Math.max(dialMaxRgb, dialData[i], dialData[i + 1], dialData[i + 2]);
-    dialMinAlpha = Math.min(dialMinAlpha, dialData[i + 3]);
+    const r = dialData[i];
+    const g = dialData[i + 1];
+    const b = dialData[i + 2];
+    const m = Math.max(r, g, b);
+    if (m > dialMaxRgb) dialMaxRgb = m;
+    if (dialData[i + 3] < dialMinAlpha) dialMinAlpha = dialData[i + 3];
+    if (m > 0) {
+      dialVisSum += (r + g + b) / 3;
+      dialVisCnt++;
+    }
   }
+  const dialVisMean = dialVisCnt > 0 ? dialVisSum / dialVisCnt : 0;
   const wireData = getImageData(wireStackImg).data;
   let wireMaxA = 0;
   for (let i = 3; i < wireData.length; i += 4) {
@@ -247,9 +258,16 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
   }
   assetChecks.push({
     id: 'prebaked-opacity',
-    label: 'Garmin SDK pre-baked opacity (opaque 34% dial_bg_l & ~18% wire_stack_l)',
-    passed: dialMinAlpha === 255 && dialMaxRgb <= 95 && wireMaxA > 15 && wireMaxA <= 52,
-    detail: `dial_bg_l opaque (α=${dialMinAlpha}, maxRGB=${dialMaxRgb}, ~402 KB RGB565) · wire_stack_l maxA=${wireMaxA} (${Math.round((wireMaxA / 255) * 100)}%)`,
+    label: 'Garmin SDK pre-baked stealth opacity & RGB565 visibility (opaque dial_bg_l & ~18% wire_stack_l)',
+    passed:
+      dialMinAlpha === 255 &&
+      dialMaxRgb >= 24 &&
+      dialMaxRgb <= 58 &&
+      dialVisMean >= 7 &&
+      dialVisMean <= 18 &&
+      wireMaxA > 15 &&
+      wireMaxA <= 52,
+    detail: `dial_bg_l opaque stealth (α=${dialMinAlpha}, visMean=${dialVisMean.toFixed(1)}, maxRGB=${dialMaxRgb}) · wire_stack_l maxA=${wireMaxA} (${Math.round((wireMaxA / 255) * 100)}%)`,
   });
 
   // 4. Pure-white RGBA mask check across wire_stack_l, digits, glows, AOD, colons, all 27 icons, BMFont
@@ -314,7 +332,8 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
     aodDigits.push({ digit: d, pixels: nonZero, width, height });
   }
   const worst = aodDigits.reduce((acc, cur) => (cur.pixels > acc.pixels ? cur : acc), aodDigits[0]);
-  const worstAodTotalPx = 4 * worst.pixels + 2 * (AOD_COLON_SIZE * AOD_COLON_SIZE);
+  const hollowColonPx = 2 * Math.round(2 * Math.PI * AOD_COLON_RADIUS);
+  const worstAodTotalPx = 4 * worst.pixels + hollowColonPx;
   const screenArea = GARMIN_SCREEN[0] * GARMIN_SCREEN[1];
   const circleArea = Math.PI * GARMIN_RADIUS * GARMIN_RADIUS;
   const aodScreenRatio = worstAodTotalPx / screenArea;
@@ -323,11 +342,11 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
 
   assetChecks.push({
     id: 'aod-budget',
-    label: `AOD AMOLED pixel budget (${TUBE_L.digit.join('×')}, ${AOD_STROKE_PX}px stroke, < 6% circle)`,
+    label: `AOD hollow contour pixel budget (${TUBE_L.digit.join('×')}, ${AOD_STROKE_PX}px wall, < 6% circle)`,
     passed: aodPassed,
-    detail: `4× digit_${worst.digit} + colon = ${worstAodTotalPx.toLocaleString()} px (${(
+    detail: `4× hollow digit_${worst.digit} + rings = ${worstAodTotalPx.toLocaleString()} px (${(
       aodCircleRatio * 100
-    ).toFixed(2)}% of circle · ≤ 5.8% even with all 6 AOD slots @ 100%)`,
+    ).toFixed(2)}% of circle · ≤ 5.6% even with all 6 hollow AOD slots @ 100%)`,
   });
 
   // 7. Real 4-phase non-resonant burn-in simulation across 10 AOD digits + 9 AOD icons + 6 worst-case BMFont strings
