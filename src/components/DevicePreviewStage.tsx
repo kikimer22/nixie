@@ -560,14 +560,14 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
               className="block w-full h-full rounded-full bg-black"
             />
 
-            {/* Realistic Sapphire Crystal Optical Sheen & Recessed Bezel Vignette */}
+            {/* Diffuse sapphire lighting filter & recessed bezel vignette */}
             {glassSheen && (
               <>
                 <div
                   className="pointer-events-none absolute inset-0 rounded-full"
                   style={{
                     background:
-                      'linear-gradient(132deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 26%, rgba(255,255,255,0) 44%, rgba(0,0,0,0) 76%, rgba(255,255,255,0.025) 100%)',
+                      'radial-gradient(ellipse at 22% 12%, rgba(205,232,255,0.09) 0%, rgba(167,207,255,0.05) 34%, transparent 78%), rgba(190,222,255,0.025)',
                   }}
                 />
                 <div
@@ -628,6 +628,7 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
           <button
             type="button"
             onClick={() => setGlassSheen((v) => !v)}
+            aria-pressed={glassSheen}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer whitespace-nowrap shrink-0 ${
               glassSheen
                 ? 'bg-zinc-800 border-zinc-600 text-zinc-100'
