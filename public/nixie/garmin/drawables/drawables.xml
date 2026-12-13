@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <drawables>
     <bitmap id="dial_bg_l" filename="dial_bg_l.png" packingFormat="png" />
     <bitmap id="shell_back_l" filename="shell_back_l.png" packingFormat="png" />

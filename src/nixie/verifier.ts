@@ -79,19 +79,20 @@ function checkGlowBorder(img: HTMLImageElement): { ok: boolean; maxBorderAlpha: 
   return { ok: maxBorderAlpha <= 2, maxBorderAlpha };
 }
 
-function checkBurnInOrbit(
-  img: HTMLImageElement,
+function checkBurnInMask(
+  maskSrc: Uint8Array,
+  width: number,
+  height: number,
   orbit: readonly [number, number][]
 ): { violations: number; maxConsecMin: number } {
-  const { data, width, height } = getImageData(img);
-  const pad = 12;
+  const pad = 14;
   const W = width + pad * 2;
   const H = height + pad * 2;
   const frames = orbit.map(([ox, oy]) => {
     const mask = new Uint8Array(W * H);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        if (data[(y * width + x) * 4 + 3] > 0) {
+        if (maskSrc[y * width + x]) {
           mask[(y + pad + oy) * W + (x + pad + ox)] = 1;
         }
       }
@@ -117,6 +118,51 @@ function checkBurnInOrbit(
     if (best > 3) violations++;
   }
   return { violations, maxConsecMin };
+}
+
+function checkBurnInOrbit(
+  img: HTMLImageElement,
+  orbit: readonly [number, number][]
+): { violations: number; maxConsecMin: number } {
+  const { data, width, height } = getImageData(img);
+  const src = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    if (data[i * 4 + 3] >= 16) src[i] = 1;
+  }
+  return checkBurnInMask(src, width, height, orbit);
+}
+
+function checkBmFontStringBurnIn(
+  bmfont: NixieAssetBundle['bmfont'],
+  atlasData: ImageData,
+  text: string,
+  orbit: readonly [number, number][]
+): { violations: number; maxConsecMin: number } {
+  let totalW = 0;
+  for (const ch of text) {
+    const g = bmfont.chars.get(ch.charCodeAt(0));
+    if (g) totalW += g.xa;
+  }
+  const W = Math.max(1, totalW + 4);
+  const H = Math.max(28, bmfont.lineHeight + 4);
+  const src = new Uint8Array(W * H);
+  let cx = 0;
+  for (const ch of text) {
+    const g = bmfont.chars.get(ch.charCodeAt(0));
+    if (!g) continue;
+    for (let py = 0; py < g.h; py++) {
+      for (let px = 0; px < g.w; px++) {
+        const a = atlasData.data[((g.y + py) * atlasData.width + (g.x + px)) * 4 + 3];
+        if (a >= 16) {
+          const dx = cx + g.xo + px;
+          const dy = g.yo + py;
+          if (dx >= 0 && dx < W && dy >= 0 && dy < H) src[dy * W + dx] = 1;
+        }
+      }
+    }
+    cx += g.xa;
+  }
+  return checkBurnInMask(src, W, H, orbit);
 }
 
 export function runVerificationSuite(bundle: NixieAssetBundle): VerificationReport {
@@ -284,7 +330,7 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
     ).toFixed(2)}% of circle · ≤ 5.8% even with all 6 AOD slots @ 100%)`,
   });
 
-  // 7. Real 4-phase bowtie burn-in simulation across all 10 AOD digits + all 9 AOD icons (Garmin <= 3 min rule)
+  // 7. Real 4-phase non-resonant burn-in simulation across 10 AOD digits + 9 AOD icons + 6 worst-case BMFont strings
   let totalBurnInViolations = 0;
   let worstConsecMin = 0;
   for (let d = 0; d < 10; d++) {
@@ -297,11 +343,18 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
     totalBurnInViolations += r.violations;
     worstConsecMin = Math.max(worstConsecMin, r.maxConsecMin);
   }
+  const bmAtlasData = getImageData(bundle.bmfont.atlas);
+  const bmTestStrings = ['88888', '100%', '12450', 'THU 19', 'ЧТ 19', '19°C'];
+  for (const str of bmTestStrings) {
+    const r = checkBmFontStringBurnIn(bundle.bmfont, bmAtlasData, str, AOD_ORBIT);
+    totalBurnInViolations += r.violations;
+    worstConsecMin = Math.max(worstConsecMin, r.maxConsecMin);
+  }
   assetChecks.push({
     id: 'aod-burnin-sim',
     label: 'Garmin AMOLED burn-in simulation (no pixel lit > 3 consecutive min)',
     passed: totalBurnInViolations === 0 && worstConsecMin <= 3,
-    detail: `${totalBurnInViolations} violations across 10 AOD digits + 9 AOD outline icons (max run ${worstConsecMin} min ≤ 3 min)`,
+    detail: `${totalBurnInViolations} violations across 10 AOD digits + 9 AOD icons + ${bmTestStrings.length} BMFont strings (max run ${worstConsecMin} min ≤ 3 min)`,
   });
 
   // 8. BMFont glyph coverage

@@ -175,31 +175,7 @@ function roundedRectSdf(px, py, cx, cy, hx, hy, r) {
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
 
-// 4 main rounded-rectangular architectural window openings inside TUBE_W x TUBE_H (88 x 170)
-function digitWindowSdf(px, py) {
-  const cx = (TUBE_W - 1) / 2;
-  const cy = (TUBE_H - 1) / 2;
-  // Smooth architectural machined cutout: 86 x 168 with pronounced 16.0px outer corners (12.5px inner lip)
-  return roundedRectSdf(px, py, cx, cy, 43.0, 84.0, 16.0);
-}
-
-// Inner cathode cage volume strictly inside the enlarged photorealistic IN-18 honeycomb cage!
-// Honeycomb cage: x = 14.6..73.2 (58.6px), y = 26.6..134.8 (108.2px, center y = 80.7)
-function innerCageSdf(px, py) {
-  const cx = (TUBE_W - 1) / 2;
-  const cageCy = 80.7;
-  return roundedRectSdf(px, py, cx, cageCy, 30.5, 54.0, 6.0);
-}
-
-// 5th central slender rounded window inside COLON_W x TUBE_H (18 x 170)
-function colonWindowSdf(px, py) {
-  const cx = (COLON_W - 1) / 2;
-  const cy = 80.7;
-  // Slender rounded window 14.4 x 112 with smooth 7.0px outer corners (4.8px inner lip)
-  return roundedRectSdf(px, py, cx, cy, 7.2, 56.0, 7.0);
-}
-
-// Slender cylindrical neon colon bulb sitting inside the 5th rectangular window
+// Slender cylindrical neon colon bulb silhouette in COLON_W x TUBE_H (18 x 170)
 function colonGlassSdf(px, py) {
   const cx = (COLON_W - 1) / 2;
   const cy = 80.7;
@@ -454,18 +430,27 @@ function innerWallLight(sdfFn, px, py) {
   return inx * -0.62 + iny * -0.78;
 }
 
-function windowWallCastShadow(sdfFn, px, py, bevelW, wallDepthPx) {
-  const lx = -0.62;
-  const ly = -0.78;
-  let shadow = 0;
-  const samples = [0.35, 0.68, 1.0, 1.35];
-  for (const s of samples) {
-    const dLight = sdfFn(px + lx * wallDepthPx * s, py + ly * wallDepthPx * s);
-    if (dLight > -bevelW) {
-      shadow += Math.min(1, (dLight + bevelW) / 2.8);
-    }
+
+// Shared sub-pixel analytical IN-18 borosilicate glass capsule silhouette in 88x170 space
+// Matched directly to nixie_in18_rect_window_1797075883553.jpg (walls x=7.6..80.4, smooth dome y=7.5 rTop=25.5, base y=165 rBot=22.0)
+function glassCapsuleSdf(px, py) {
+  const halfW = 36.4;
+  const topY = 7.5;
+  const botY = 165.0;
+  const rTop = 25.5;
+  const rBot = 22.0;
+  const dx = Math.abs(px - 44.0);
+  if (py < topY + rTop) {
+    const qx = Math.max(0, dx - (halfW - rTop));
+    const qy = topY + rTop - py;
+    return Math.hypot(qx, qy) - rTop;
   }
-  return Math.min(1, (shadow / samples.length) * 1.15);
+  if (py > botY - rBot) {
+    const qx = Math.max(0, dx - (halfW - rBot));
+    const qy = py - (botY - rBot);
+    return Math.hypot(qx, qy) - rBot;
+  }
+  return dx - halfW;
 }
 
 async function buildRectangularWindowShells() {
@@ -498,91 +483,76 @@ async function buildRectangularWindowShells() {
     return knee + (val - knee) * slope;
   };
 
+  const cx = (TUBE_W - 1) / 2; // 43.5
   const backRgba = Buffer.alloc(TUBE_W * TUBE_H * 4);
   const frontRgba = Buffer.alloc(TUBE_W * TUBE_H * 4);
-  const cx = (TUBE_W - 1) / 2;
-  const bevelW = 3.5;
 
-  // 1A. shell_back_l.png (88x170) — Enlarged, low-glare photorealistic IN-18 glass tube seated inside a sleek rectangular titanium window
+  // 1A. shell_back_l.png (88x170) — Photorealistic borderless IN-18 borosilicate glass capsule (background behind bulb cleanly removed, realistic glass luster preserved with soft controlled highlights)
   for (let y = 0; y < TUBE_H; y++) {
     for (let x = 0; x < TUBE_W; x++) {
       const idx = (y * TUBE_W + x) * 4;
-      const dWin = digitWindowSdf(x + 0.5, y + 0.5);
-      if (dWin > 0.6) continue;
-      const outerA = Math.max(0, Math.min(1, 0.6 - dWin));
+      const dGlass = glassCapsuleSdf(x + 0.5, y + 0.5);
+      // Cleanly cut out everything outside the borosilicate glass bulb (zero cavity background, zero chunky borders)
+      if (dGlass > 0.7) continue;
+      const outerA = Math.max(0, Math.min(1, (0.7 - dGlass) / 1.2));
 
-      let r = 0;
-      let g = 0;
-      let b = 0;
+      const [pr, pg, pb] = samplePhoto(x, y);
+      const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb;
 
-      if (dWin > -bevelW) {
-        // Sleek 3.5px machined dark brushed-titanium rectangular window bevel (matches dial cutout & colon window)
-        const wallDot = innerWallLight(digitWindowSdf, x + 0.5, y + 0.5);
-        const depthT = (dWin + bevelW) / bevelW; // 0 at inner lip -> 1 at outer dial face
-        const litSide = Math.max(0, wallDot);
-        const darkSide = Math.max(0, -wallDot);
-        const lipCrest = Math.exp(-(((depthT - 0.85) / 0.18) ** 2));
-        const grain = (brushNoise(x, y * 2) - 0.5) * 4;
-        const bevelVal =
-          17 +
-          litSide * (42 + 34 * lipCrest) * (0.38 + 0.62 * depthT) -
-          darkSide * 10 * (1 - depthT * 0.45) +
-          grain;
-        const v = Math.max(6, Math.min(108, bevelVal));
-        r = v * 0.94;
-        g = v * 0.97;
-        b = v * 1.03;
-      } else {
-        const [pr, pg, pb] = samplePhoto(x, y);
-        const lum = 0.299 * pr + 0.587 * pg + 0.114 * pb;
+      // Preserve authentic cool-borosilicate & brushed-steel photographic tone across all 6 :tintColor presets
+      let r = pr * 0.76 + lum * 0.24;
+      let g = pg * 0.76 + lum * 0.24;
+      let b = pb * 0.76 + lum * 0.26;
 
-        // Neutral cool-steel grade so all 6 Garmin :tintColor presets harmonize naturally
-        r = pr * 0.70 + lum * 0.29;
-        g = pg * 0.70 + lum * 0.30;
-        b = pb * 0.70 + lum * 0.32;
+      // 1) Controlled filmic highlight shoulder: keeps realistic 3D glass curvature & crisp dome meniscus while taming ONLY harsh pure-white softbox hot spots
+      const dxC = Math.abs(x + 0.5 - 44.0);
+      const domeFactor = 1 - smoothstep(10, 32, y);
+      const wallFactor = smoothstep(28, 36.2, dxC);
+      const glareZone = Math.max(domeFactor, wallFactor * 0.7);
 
-        // 1) Tame bright studio softbox glare on the smooth glass top dome (y < 32) and curved glass walls (dxC > 27)
-        const dxC = Math.abs(x + 0.5 - cx);
-        const domeFactor = 1 - smoothstep(10, 32, y);
-        const wallFactor = smoothstep(26, 36, dxC);
-        const glareZone = Math.max(domeFactor, wallFactor * 0.75);
+      const curLum = Math.max(1, 0.299 * r + 0.587 * g + 0.114 * b);
+      const knee = 110 - glareZone * 32; // 78 on glass dome/walls (natural silver-glass sheen), 110 inside honeycomb cage
+      const slope = 0.44 - glareZone * 0.12; // 0.32 gentle roll-off on dome glare, 0.44 on metallic mesh
+      const targetLum = compressHighlight(curLum, knee, slope);
+      const lumScale = targetLum / curLum;
+      r *= lumScale;
+      g *= lumScale;
+      b *= lumScale;
 
-        const curLum = Math.max(1, 0.299 * r + 0.587 * g + 0.114 * b);
-        const knee = 104 - glareZone * 38; // 66 on bright dome/wall glare, 104 inside mesh
-        const slope = 0.48 - glareZone * 0.20; // stronger roll-off on white softbox glare
-        const targetLum = compressHighlight(curLum, knee, slope);
-        const lumScale = targetLum / curLum;
-        r *= lumScale;
-        g *= lumScale;
-        b *= lumScale;
-
-        // 2) Rich dark horology contrast inside the enlarged honeycomb cage (x=14..74, y=26..135) so active neon digits pop
-        const inCage = x >= 14 && x <= 74 && y >= 26 && y <= 135;
-        if (inCage) {
-          const darkDeepen = 0.62 + 0.38 * smoothstep(32, 155, curLum);
-          r *= darkDeepen;
-          g *= darkDeepen;
-          b *= darkDeepen;
-        }
-
-        // 3) Gently tuck & dim bottom smoked-glass socket into deep recessed watch shadow (y = 134..166)
-        if (y > 133) {
-          const baseFade = smoothstep(133, 152, y);
-          const mul = 1 - 0.56 * baseFade;
-          r *= mul;
-          g *= mul;
-          b *= mul;
-        }
-
-        // 4) Soft recessed window cavity ambient occlusion right next to the 3.5px titanium bezel wall
-        const innerD = -dWin - bevelW;
-        if (innerD < 3.5) {
-          const ao = 0.62 + 0.38 * smoothstep(0, 3.5, innerD);
-          r *= ao;
-          g *= ao;
-          b *= ao;
-        }
+      // Soften ONLY the brightest overexposed white softbox patch on the top dome (keep dark glass & crisp rim completely intact!)
+      if (domeFactor > 0.01 && curLum > 95) {
+        const brightPatch = smoothstep(95, 190, curLum) * domeFactor;
+        const patchTame = 1 - brightPatch * 0.24;
+        r *= patchTame;
+        g *= patchTame;
+        b *= patchTame;
       }
+
+      // 2) Balanced contrast inside the honeycomb cage (x=14..74, y=26..135): deep dark interior voids + crisp bright steel hex ribs
+      const inCage = x >= 14 && x <= 74 && y >= 26 && y <= 135;
+      if (inCage) {
+        const darkDeepen = 0.68 + 0.32 * smoothstep(30, 140, curLum);
+        r *= darkDeepen;
+        g *= darkDeepen;
+        b *= darkDeepen;
+      }
+
+      // 3) Natural recessed shadow on bottom glass socket (preserves subtle cathode pins & glass base realism)
+      if (y > 136) {
+        const baseFade = smoothstep(136, 162, y);
+        const mul = 1 - 0.42 * baseFade;
+        r *= mul;
+        g *= mul;
+        b *= mul;
+      }
+
+      // 4) Crisp thin borosilicate glass rim refraction right inside the outer contour so the tube reads as real blown glass
+      const rimBand = Math.exp(-(((dGlass + 1.35) / 0.85) ** 2)) * (1 - smoothstep(140, 163, y));
+      const sideBias = 0.55 + 0.45 * smoothstep(18, 35, dxC);
+      const rimBoost = rimBand * 22 * sideBias;
+      r += rimBoost * 0.90;
+      g += rimBoost * 0.96;
+      b += rimBoost * 1.08;
 
       backRgba[idx] = Math.max(0, Math.min(255, Math.round(r)));
       backRgba[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
@@ -591,8 +561,7 @@ async function buildRectangularWindowShells() {
     }
   }
 
-  // 1B. shell_front_l.png (88x170) — Real photographic 3D honeycomb anode mesh IN FRONT of the digit + curved borosilicate glass depth + recessed window cast shadow!
-  // Extract pixel-aligned 3D honeycomb wire ridges directly from the tight-cropped IN-18 macro photo via local high-pass luminance.
+  // 1B. shell_front_l.png (88x170) — Real 3D photographic honeycomb anode mesh IN FRONT of the digit + realistic curved borosilicate glass optical depth
   const photoLum = new Float32Array(innerW * innerH);
   for (let py = 0; py < innerH; py++) {
     for (let px = 0; px < innerW; px++) {
@@ -607,16 +576,12 @@ async function buildRectangularWindowShells() {
   for (let y = 0; y < TUBE_H; y++) {
     for (let x = 0; x < TUBE_W; x++) {
       const idx = (y * TUBE_W + x) * 4;
-      const dWin = digitWindowSdf(x + 0.5, y + 0.5);
-      if (dWin > -bevelW + 0.3) continue; // Strictly inside rectangular window aperture!
+      const dGlass = glassCapsuleSdf(x + 0.5, y + 0.5);
+      if (dGlass > 0.0) continue; // Strictly inside glass bulb!
 
-      const innerD = -dWin - bevelW;
       const [pR, pG, pB] = samplePhoto(x, y);
       const pLum = (0.299 * pR + 0.587 * pG + 0.114 * pB) / 255;
 
-      // Start transparent and composite physical front layers in true optical order (back -> front):
-      // Layer A: Real 3D photographic honeycomb anode mesh wires physically IN FRONT of the glowing digit!
-      // Open hexagonal holes stay alpha = 0 so plasma shines at 100% brilliance; thin metal ribs cast authentic backlit gunmetal silhouette.
       let r = 0;
       let g = 0;
       let b = 0;
@@ -633,69 +598,49 @@ async function buildRectangularWindowShells() {
         }
       };
 
+      // Layer A: Real 3D photographic honeycomb anode mesh wires physically IN FRONT of the glowing digit
       const sx = x - padX;
       const sy = y - padY;
       if (sx >= 0 && sx < innerW && sy >= 0 && sy < innerH) {
-        // Honeycomb anode cage footprint inside 88x170: x = 14.6..73.2, y = 26.6..134.8
         const cageEnvX = smoothstep(13.5, 16.5, x) * (1 - smoothstep(71.5, 74.5, x));
         const cageEnvY = smoothstep(25.5, 29.0, y) * (1 - smoothstep(132.5, 136.0, y));
         const cageEnv = cageEnvX * cageEnvY;
 
         if (cageEnv > 0.01) {
           const pi = sy * innerW + sx;
-          const ridge = photoLum[pi] - photoLocalBg[pi]; // >0 on hex wire ribs, <=0 inside open hex holes
-          // Smoothly isolate ONLY the crisp front metallic hex ribs while keeping hexagonal openings completely clear (0% alpha)
+          const ridge = photoLum[pi] - photoLocalBg[pi];
           const wireMask = smoothstep(11.5, 31.0, ridge) * cageEnv;
           if (wireMask > 0.01) {
-            // Backlit dark gunmetal/steel wire silhouette — works cleanly over all 6 lamp colors!
-            // Slightly stronger near curved cylinder flanks where mesh density visually foreshortens
             const dxNorm = Math.min(1, Math.abs(x + 0.5 - cx) / 29.5);
-            const wireAlpha = wireMask * (0.38 + 0.14 * dxNorm * dxNorm);
-            overBlend(24, 23, 26, wireAlpha);
+            const wireAlpha = wireMask * (0.36 + 0.14 * dxNorm * dxNorm);
+            overBlend(24, 24, 28, wireAlpha);
           }
 
-          // Top & bottom thin stainless anode collars (y = 26..30.5 & y = 131..135) physically overlap top/bottom plasma bloom
           const topRim = smoothstep(25.5, 27.5, y) * (1 - smoothstep(29.5, 31.8, y)) * cageEnvX;
           const botRim = smoothstep(130.5, 132.5, y) * (1 - smoothstep(134.5, 136.5, y)) * cageEnvX;
           const rimEnv = Math.max(topRim, botRim);
           if (rimEnv > 0.01 && pLum > 0.25) {
-            overBlend(42, 44, 48, rimEnv * 0.42);
+            overBlend(44, 46, 50, rimEnv * 0.38);
           }
         }
       }
 
-      // Layer B: Curved cylindrical borosilicate glass wall optical depth (gentle edge Fresnel darkening + subtle curved sheen)
-      const dxC = Math.abs(x + 0.5 - cx);
-      const nx = (x + 0.5 - cx) / 37.0; // glass cylinder half-width ~37.2px
+      // Layer B: Authentic curved borosilicate glass depth (smoky glass wall thickness + crisp, controlled vertical reflections <= 0.13)
+      const nx = (x + 0.5 - 44.0) / 36.4;
       if (Math.abs(nx) < 1.0 && y >= 8 && y <= 158) {
-        const vGlass = smoothstep(7, 18, y) * smoothstep(161, 144, y);
-        // Subtle smoky glass wall thickness curving around the sides of the digit
-        const edgeCurve = smoothstep(0.68, 0.98, Math.abs(nx)) * vGlass;
+        const vGlass = smoothstep(8, 20, y) * smoothstep(160, 144, y);
+        const edgeCurve = smoothstep(0.72, 0.98, Math.abs(nx)) * vGlass;
         if (edgeCurve > 0.005) {
-          overBlend(6, 8, 12, edgeCurve * 0.30);
+          overBlend(5, 7, 10, edgeCurve * 0.26);
         }
 
-        // Restrained curved borosilicate glass reflections passing OVER the mesh & glowing filament
-        // (low-glare, just enough vertical cylindrical curvature cue so the glass feels physically in front!)
-        const leftCurvedRibbon = Math.exp(-(((nx + 0.62) / 0.12) ** 2)) * 0.13 * vGlass;
-        const leftEdgeRim = Math.exp(-(((nx + 0.88) / 0.055) ** 2)) * 0.11 * vGlass;
-        const rightRimSheen = Math.exp(-(((nx - 0.85) / 0.065) ** 2)) * 0.095 * vGlass;
-        const topDomeGlint =
-          y >= 8 && y <= 26 && dxC <= 34
-            ? smoothstep(27, 14, y) * (1 - smoothstep(28, 35, dxC)) * smoothstep(0.42, 0.92, pLum) * 0.11
-            : 0;
-        const specA = Math.min(0.18, leftCurvedRibbon + leftEdgeRim + rightRimSheen + topDomeGlint);
+        const leftCurvedRibbon = Math.exp(-(((nx + 0.64) / 0.10) ** 2)) * 0.095 * vGlass;
+        const leftEdgeRim = Math.exp(-(((nx + 0.91) / 0.045) ** 2)) * 0.085 * vGlass;
+        const rightRimSheen = Math.exp(-(((nx - 0.89) / 0.055) ** 2)) * 0.070 * vGlass;
+        const specA = Math.min(0.13, leftCurvedRibbon + leftEdgeRim + rightRimSheen);
         if (specA > 0.004) {
-          overBlend(234, 240, 250, specA);
+          overBlend(232, 240, 250, specA);
         }
-      }
-
-      // Layer C: Architectural cast shadow from the top-left rectangular titanium window wall onto the tube & glowing interior!
-      const castSh = windowWallCastShadow(digitWindowSdf, x + 0.5, y + 0.5, bevelW, 6.2) * 0.60;
-      const creaseSh = innerD < 3.8 ? Math.pow(1 - innerD / 3.8, 2.0) * 0.46 : 0;
-      const totalShadow = Math.min(0.75, Math.max(castSh, creaseSh));
-      if (totalShadow > 0.004) {
-        overBlend(2, 3, 5, totalShadow);
       }
 
       if (a > 0.004) {
@@ -707,10 +652,9 @@ async function buildRectangularWindowShells() {
     }
   }
 
-  // 2. colon_shell_l.png (18 x 170) — 5th dedicated RECTANGULAR window matching the brushed-titanium photo aesthetic!
+  // 2. colon_shell_l.png (18 x 170) — Crisp borderless miniature glass neon colon bulb matching the IN-18 glass realism
   const colonShellRgba = Buffer.alloc(COLON_W * TUBE_H * 4);
   const ccx = (COLON_W - 1) / 2;
-  const colonBevel = 2.2;
   for (let y = 0; y < TUBE_H; y++) {
     for (let x = 0; x < COLON_W; x++) {
       let rAcc = 0;
@@ -722,68 +666,37 @@ async function buildRectangularWindowShells() {
         const py = y + (sy + 0.5) / ss;
         for (let sx = 0; sx < ss; sx++) {
           const px = x + (sx + 0.5) / ss;
-          const dWin = colonWindowSdf(px, py);
-          if (dWin > 0.55) continue;
+          const dBulb = colonGlassSdf(px, py);
+          if (dBulb > 0.6) continue;
 
-          const outerA = Math.max(0, Math.min(1, 0.55 - dWin));
-          const wallDot = innerWallLight(colonWindowSdf, px, py);
+          const outerA = Math.max(0, Math.min(1, (0.6 - dBulb) / 1.0));
+          const nx = Math.max(-0.98, Math.min(0.98, (px - ccx) / 4.4));
+          const nz = Math.sqrt(Math.max(0.02, 1 - nx * nx));
+          const rim = Math.exp(-(((dBulb + 0.95) / 0.7) ** 2)) * 32;
+          let r = 6 + nz * 10 + rim * 0.92;
+          let g = 7 + nz * 11 + rim * 0.96;
+          let b = 9 + nz * 13 + rim * 1.08;
 
-          let r = 3;
-          let g = 3;
-          let b = 4;
-
-          if (dWin > -colonBevel) {
-            const depthT = (dWin + colonBevel) / colonBevel;
-            const litSide = Math.max(0, wallDot);
-            const darkSide = Math.max(0, -wallDot);
-            const lipCrest = Math.exp(-(((depthT - 0.86) / 0.16) ** 2));
-            const grain = (brushNoise(Math.floor(px), Math.floor(py * 2)) - 0.5) * 4;
-            const bevelVal =
-              15 +
-              litSide * (42 + 34 * lipCrest) * (0.4 + 0.6 * depthT) -
-              darkSide * 9 * (1 - depthT * 0.5) +
-              grain;
-            const v = Math.max(5, Math.min(108, bevelVal));
-            r = v * 0.94;
-            g = v * 0.97;
-            b = v * 1.03;
-          } else {
-            const dBulb = colonGlassSdf(px, py);
-            if (dBulb <= 0.45) {
-              const nx = Math.max(-0.98, Math.min(0.98, (px - ccx) / 4.4));
-              const nz = Math.sqrt(Math.max(0.02, 1 - nx * nx));
-              const rim = Math.exp(-(((dBulb + 1.0) / 0.75) ** 2)) * 34;
-              r = 6 + nz * 10 + rim * 0.92;
-              g = 7 + nz * 11 + rim * 0.96;
-              b = 9 + nz * 13 + rim * 1.06;
-
-              // Fine internal electrode wire
-              if (Math.abs(px - ccx) < 0.55 && py > 41 && py < 120) {
-                r = 44;
-                g = 46;
-                b = 52;
-              }
-              // Miniature smooth brushed stainless end-caps
-              if ((py > 40 && py < 44) || (py > 117 && py < 121)) {
-                if (Math.abs(nx) < 0.78) {
-                  const m = cylMetalShade(nx, 0, 0.28);
-                  const ml = 26 + m.diffuse * 78 + m.specular * 48;
-                  r = ml * 0.94;
-                  g = ml * 0.97;
-                  b = ml * 1.04;
-                }
-              }
-              const glassGlint = Math.exp(-(((nx + 0.62) / 0.18) ** 2)) * 22;
-              r += glassGlint * 0.94;
-              g += glassGlint * 0.97;
-              b += glassGlint * 1.06;
-            }
-
-            const castSh = windowWallCastShadow(colonWindowSdf, px, py, colonBevel, 4.2) * 0.62;
-            r *= 1 - castSh;
-            g *= 1 - castSh;
-            b *= 1 - castSh;
+          // Fine internal electrode wire
+          if (Math.abs(px - ccx) < 0.55 && py > 41 && py < 120) {
+            r = 46;
+            g = 48;
+            b = 54;
           }
+          // Miniature dark gunmetal end-caps matching the IN-18 anode rivets
+          if ((py > 40 && py < 44) || (py > 117 && py < 121)) {
+            if (Math.abs(nx) < 0.78) {
+              const m = cylMetalShade(nx, 0, 0.30);
+              const ml = 14 + m.diffuse * 38 + m.specular * 20;
+              r = ml * 0.94;
+              g = ml * 0.97;
+              b = ml * 1.05;
+            }
+          }
+          const glassGlint = Math.exp(-(((nx + 0.62) / 0.17) ** 2)) * 18;
+          r += glassGlint * 0.94;
+          g += glassGlint * 0.97;
+          b += glassGlint * 1.08;
 
           rAcc += r * outerA;
           gAcc += g * outerA;
@@ -822,14 +735,12 @@ async function buildRectangularWindowShells() {
     .png({ compressionLevel: 9 })
     .toBuffer();
 
-  fs.writeFileSync(path.join(ROOT, 'assets/raw/shell_raw.png'), shellBackPng);
-
   for (const dir of OUT_DIRS) {
     fs.writeFileSync(path.join(dir, 'shell_back_l.png'), shellBackPng);
     fs.writeFileSync(path.join(dir, 'shell_front_l.png'), shellFrontPng);
     fs.writeFileSync(path.join(dir, 'colon_shell_l.png'), colonShellPng);
   }
-  console.log(`Built 5 PHOTOREALISTIC IN-18 rectangular window shells (${TUBE_W}x${TUBE_H} & ${COLON_W}x${TUBE_H})`);
+  console.log(`Built 5 BORDERLESS low-glare photorealistic IN-18 glass capsules (${TUBE_W}x${TUBE_H} & ${COLON_W}x${TUBE_H})`);
 }
 
 async function buildDialBackdropWithFiveRectWindows() {
@@ -856,52 +767,53 @@ async function buildDialBackdropWithFiveRectWindows() {
 
       const edgeFade = dist > 223 ? Math.max(0, (227 - dist) / 4) : 1;
 
-      let minWinD = 1e9;
-      let winNormalDot = 0;
+      // Precision-milled micro-PCB pockets hugging ALL 5 individual glass capsules tightly (zero giant black box, seamless dial bridges between every bulb!)
+      let minCapD = 1e9;
+      let capDot = 0;
 
       for (const tx of TUBE_XS) {
-        const lx = x - tx;
-        const ly = y - BLOCK_Y;
-        const d = digitWindowSdf(lx, ly);
-        if (d < minWinD) {
-          minWinD = d;
-          winNormalDot = innerWallLight(digitWindowSdf, lx, ly);
+        const lx = x + 0.5 - tx;
+        const ly = y + 0.5 - BLOCK_Y;
+        const d = glassCapsuleSdf(lx, ly);
+        if (d < minCapD) {
+          minCapD = d;
+          capDot = innerWallLight(glassCapsuleSdf, lx, ly);
         }
       }
       {
-        const lx = x - COLON_X;
-        const ly = y - BLOCK_Y;
-        const d = colonWindowSdf(lx, ly);
-        if (d < minWinD) {
-          minWinD = d;
-          winNormalDot = innerWallLight(colonWindowSdf, lx, ly);
+        const lx = x + 0.5 - COLON_X;
+        const ly = y + 0.5 - BLOCK_Y;
+        const d = colonGlassSdf(lx, ly);
+        if (d < minCapD) {
+          minCapD = d;
+          capDot = innerWallLight(colonGlassSdf, lx, ly);
         }
       }
 
-      // Inside any of the 5 rounded wall openings -> pure #000000!
-      if (minWinD <= 0.0) {
+      // Inside any of the 5 glass capsule footprints -> pure #000000 recess (flush to glass contour, 0px black moat!)
+      if (minCapD <= 0.1) {
         continue;
       }
 
-      const grade = 0.44 * edgeFade;
-      let r = data[idx * 4] * grade;
-      let g = data[idx * 4 + 1] * grade;
-      let b = data[idx * 4 + 2] * grade * 1.06;
+      // Tight 2.4px contact ambient-occlusion lip where each glass bulb seats into the micro-PCB dial plate
+      const pocketAo = 0.42 + 0.58 * smoothstep(0.1, 2.5, minCapD);
+      const grade = 0.48 * edgeFade * pocketAo;
+      let r = data[idx * 4] * grade * DIAL_OPACITY;
+      let g = data[idx * 4 + 1] * grade * DIAL_OPACITY;
+      let b = data[idx * 4 + 2] * grade * 1.06 * DIAL_OPACITY;
 
-      // Crisp machined outer chamfer around each rounded window on the dial plate
-      if (minWinD < 2.6) {
-        const t = 1 - minWinD / 2.6;
-        const outerLight = -winNormalDot;
-        const lift = Math.max(0, outerLight) * 42 * t;
-        const drop = Math.max(0, -outerLight) * 14 * t;
-        r = r * (1 - 0.25 * t) + lift - drop;
-        g = g * (1 - 0.25 * t) + lift - drop;
-        b = b * (1 - 0.25 * t) + lift * 1.08 - drop;
+      // Subtle micro-machined seating rim catchlight right on the dial pocket edge (reads cleanly on AMOLED without a thick bezel)
+      if (minCapD < 2.2) {
+        const rimT = Math.exp(-(((minCapD - 0.9) / 0.52) ** 2));
+        const catchLight = (2.5 + Math.max(0, -capDot) * 10.5) * rimT;
+        r += catchLight * 0.92;
+        g += catchLight * 0.96;
+        b += catchLight * 1.06;
       }
 
-      outRgb[idx * 3] = Math.max(0, Math.min(255, Math.round(r * DIAL_OPACITY)));
-      outRgb[idx * 3 + 1] = Math.max(0, Math.min(255, Math.round(g * DIAL_OPACITY)));
-      outRgb[idx * 3 + 2] = Math.max(0, Math.min(255, Math.round(b * DIAL_OPACITY)));
+      outRgb[idx * 3] = Math.max(0, Math.min(255, Math.round(r)));
+      outRgb[idx * 3 + 1] = Math.max(0, Math.min(255, Math.round(g)));
+      outRgb[idx * 3 + 2] = Math.max(0, Math.min(255, Math.round(b)));
     }
   }
 
@@ -912,7 +824,7 @@ async function buildDialBackdropWithFiveRectWindows() {
   for (const dir of OUT_DIRS) {
     fs.writeFileSync(path.join(dir, 'dial_bg_l.png'), dialPng);
   }
-  console.log('Built opaque pre-baked 34% dial_bg_l.png (454x454 RGB, 5 rounded beveled windows)');
+  console.log('Built tight capsule-fitted opaque 34% dial_bg_l.png (454x454 RGB, zero black void between bulbs)');
 }
 
 async function buildContainedDaliborFarnyDigitsAndColons() {
@@ -1055,6 +967,7 @@ function writeCanonicalDrawablesXml() {
   }
 
   const lines = [
+    '<?xml version="1.0" encoding="utf-8"?>',
     '<drawables>',
     ...ids.map((id) => `    <bitmap id="${id}" filename="${id}.png" packingFormat="png" />`),
     '</drawables>',
@@ -1073,7 +986,7 @@ async function main() {
   await buildContainedDaliborFarnyDigitsAndColons();
   await buildZeroTransformIcons();
   writeCanonicalDrawablesXml();
-  console.log('ALL 64 GARMIN L v1.13 AUDITED & OPTIMIZED ASSETS REBUILT SUCCESSFULLY.');
+  console.log('ALL 64 GARMIN L v1.14 AUDITED & OPTIMIZED ASSETS REBUILT SUCCESSFULLY.');
 }
 
 main().catch((err) => {

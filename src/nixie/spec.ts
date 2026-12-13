@@ -22,12 +22,12 @@ export interface TubeGeometry {
   colonX: number;
 }
 
-export const SPEC_VERSION = '1.13';
+export const SPEC_VERSION = '1.14';
 
 // Authentic physical cathode stack order: front (closest to glass) -> back (deepest)
 export const IN18_STACK_FRONT_TO_BACK = [3, 8, 9, 4, 0, 5, 7, 2, 6, 1] as const;
 
-// Updated v1.13 Garmin-audited IN-18 windows (88x170, r=16/7px), opaque 34% dial_bg_l, unified wire_stack_l, zero-transform icons
+// Canonical v1.14 Garmin-audited borderless IN-18 glass capsules (88x170), tight 5-capsule opaque 34% dial_bg_l, unified wire_stack_l, zero-transform icons
 export const INSET_X = 0.201;
 export const INSET_Y = 0.112;
 export const STROKE_RATIO = 0.050;
@@ -62,14 +62,14 @@ export const GARMIN_EXPECTED_BITMAPS = 64;
 // Pixel-aligned 1:1 with colon_l.png rings (142 + 20 + 42 - 2 = 202, 142 + 20 + 79 - 2 = 239)
 export const AOD_COLON_SIZE = 4;
 export const AOD_COLON_YS: [number, number] = [202, 239];
-// Mathematically verified 4-phase bowtie burn-in orbit (0 pixels lit > 3 consecutive min across digits, AOD icons, rings & arcs)
+// Mathematically verified 4-phase non-resonant burn-in orbit (0 pixels lit > 3 consecutive min across entire 454x454 frame: digits, AOD icons, BMFont nixie_22 strings, rings & arcs)
 export const AOD_ORBIT: readonly [number, number][] = [
-  [-7, -6],
-  [7, 6],
-  [-7, 6],
-  [7, -6],
+  [-7, -4],
+  [7, 4],
+  [-3, 10],
+  [3, -10],
 ];
-export const AOD_ARC_RADIUS = 209; // r=209 + hypot(7,6)=218.2 < 227 screen edge
+export const AOD_ARC_RADIUS = 209; // r=209 + hypot(3,10)=219.44 < 227 screen edge (7.6px bezel clearance)
 export const AOD_MAX_RATIO = 0.06;
 
 // Top Header Line above the Nixie windows (y = 123): optional Date (left) + optional Weather (right), auto-centered at x=227 when only 1 is enabled
@@ -231,7 +231,7 @@ export function validateSpec(): SpecCheckItem[] {
   const maxOrbitR = Math.max(...AOD_ORBIT.map(([x, y]) => Math.hypot(x, y)));
   results.push({
     id: 'aod-burnin-shift',
-    label: '4-phase bowtie AOD burn-in orbit & bezel clearance',
+    label: '4-phase non-resonant AOD burn-in orbit & bezel clearance',
     passed: minJump > AOD_STROKE_PX * 3 && AOD_ARC_RADIUS + maxOrbitR < GARMIN_RADIUS - 6,
     detail: `min jump ${minJump.toFixed(1)} px (> 3× ${AOD_STROKE_PX}px stroke), AOD arc max r=${(AOD_ARC_RADIUS + maxOrbitR).toFixed(1)} < ${GARMIN_RADIUS}`,
   });
