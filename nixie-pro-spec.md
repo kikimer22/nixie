@@ -272,7 +272,7 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 | Акцент віджетів (`widgetAccent`) | **Match Lamp Bright** (`mix(lamp, white, 0.28)`) / Titanium Silver `#B0B6BE` |
 | Підкладка циферблата (`showDialBackdrop`) | **On** / Off (лише в Active) |
 | Формат часу (`timeFormat`) | **System** / 12h / 24h |
-| Ведучий нуль (`leadingZero`) | **Off** / On |
+| Ведучий нуль (`leadingZero`) | **On** / Off |
 | Блимання двокрапки (`colonBlink`) | **Off** / On (лише в Active, без `Timer`) |
 | Анімація пробудження (`wakeAnim`) | **Fast (~240 мс)** / Off |
 | Верхній слот зліва (`headerLeft`) | **Date** (будь-яке джерело з §4.4 або Off) |
@@ -281,7 +281,7 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 | Слоти 1–4 Active (`slot1..slot4`) | **Steps / Battery / Body Battery / Stress** відповідно; кожен слот можна вимкнути або перемкнути на джерело з §4.4 (для слотів 3–4 лише метрики 0–100%) |
 | Режим слотів AOD (`aodMirrorActive`) | **On** (дзеркалити всі 6 слотів Active) / Off (`Custom AOD` — окремі `aodHeaderLeft`, `aodHeaderRight`, `aodSlot1..4`) |
 
-Якщо в налаштуваннях попередньої версії всі периферійні Active-слоти вимкнені, одноразова міграція `widgetDefaultsVersion` призначає ці чотири метрики та вмикає `showDialBackdrop`, якщо він був вимкнений. Нові інсталяції використовують ті самі дефолти з `properties.xml`.
+Якщо в налаштуваннях попередньої версії всі периферійні Active-слоти вимкнені, міграція `widgetDefaultsVersion` призначає ці чотири метрики та дзеркальні AOD-слоти. Одноразове оновлення до версії 2 також вмикає `showDialBackdrop` і `leadingZero` для збережених інсталяцій; нові інсталяції одразу використовують ці дефолти з `properties.xml`. Підкладка показується лише в Active, а в AOD екран залишається чорним.
 
 ---
 

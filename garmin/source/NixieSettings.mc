@@ -28,7 +28,7 @@ class NixieSettings {
     public var widgetAccent as Number = 0;
     public var showDialBackdrop as Boolean = true;
     public var timeFormat as Number = 0;
-    public var leadingZero as Boolean = false;
+    public var leadingZero as Boolean = true;
     public var colonBlink as Boolean = false;
     public var wakeAnim as Boolean = true;
     public var headerLeft as Number = METRIC_DATE;
@@ -79,7 +79,7 @@ class NixieSettings {
         widgetAccent = readNumber("widgetAccent", 0, 0, 1);
         showDialBackdrop = readBoolean("showDialBackdrop", true);
         timeFormat = readNumber("timeFormat", 0, 0, 2);
-        leadingZero = readBoolean("leadingZero", false);
+        leadingZero = readBoolean("leadingZero", true);
         colonBlink = readBoolean("colonBlink", false);
         wakeAnim = readBoolean("wakeAnim", true);
         headerLeft = readNumber("headerLeft", METRIC_DATE, 0, 9);
@@ -102,39 +102,42 @@ class NixieSettings {
     }
 
     private function migrateWidgetDefaults() as Void {
-        var defaultsVersion = readNumber("widgetDefaultsVersion", 0, 0, 1);
-        if (defaultsVersion >= 1) {
+        var defaultsVersion = readNumber("widgetDefaultsVersion", 0, 0, 2);
+        if (defaultsVersion >= 2) {
             return;
         }
 
-        var allActiveSlotsOff = slot1 == METRIC_OFF && slot2 == METRIC_OFF &&
-            slot3 == METRIC_OFF && slot4 == METRIC_OFF;
-        if (allActiveSlotsOff) {
-            slot1 = METRIC_STEPS;
-            slot2 = METRIC_BATTERY;
-            slot3 = METRIC_BODY_BATTERY;
-            slot4 = METRIC_STRESS;
-            setProp("slot1", slot1);
-            setProp("slot2", slot2);
-            setProp("slot3", slot3);
-            setProp("slot4", slot4);
-            if (!showDialBackdrop) {
-                showDialBackdrop = true;
-                setProp("showDialBackdrop", true);
-            }
-            if (aodMirrorActive && aodSlot1 == METRIC_OFF && aodSlot2 == METRIC_OFF &&
-                aodSlot3 == METRIC_OFF && aodSlot4 == METRIC_OFF) {
-                aodSlot1 = METRIC_STEPS;
-                aodSlot2 = METRIC_BATTERY;
-                aodSlot3 = METRIC_BODY_BATTERY;
-                aodSlot4 = METRIC_STRESS;
-                setProp("aodSlot1", aodSlot1);
-                setProp("aodSlot2", aodSlot2);
-                setProp("aodSlot3", aodSlot3);
-                setProp("aodSlot4", aodSlot4);
+        if (defaultsVersion < 1) {
+            var allActiveSlotsOff = slot1 == METRIC_OFF && slot2 == METRIC_OFF &&
+                slot3 == METRIC_OFF && slot4 == METRIC_OFF;
+            if (allActiveSlotsOff) {
+                slot1 = METRIC_STEPS;
+                slot2 = METRIC_BATTERY;
+                slot3 = METRIC_BODY_BATTERY;
+                slot4 = METRIC_STRESS;
+                setProp("slot1", slot1);
+                setProp("slot2", slot2);
+                setProp("slot3", slot3);
+                setProp("slot4", slot4);
+                if (aodMirrorActive && aodSlot1 == METRIC_OFF && aodSlot2 == METRIC_OFF &&
+                    aodSlot3 == METRIC_OFF && aodSlot4 == METRIC_OFF) {
+                    aodSlot1 = METRIC_STEPS;
+                    aodSlot2 = METRIC_BATTERY;
+                    aodSlot3 = METRIC_BODY_BATTERY;
+                    aodSlot4 = METRIC_STRESS;
+                    setProp("aodSlot1", aodSlot1);
+                    setProp("aodSlot2", aodSlot2);
+                    setProp("aodSlot3", aodSlot3);
+                    setProp("aodSlot4", aodSlot4);
+                }
             }
         }
-        setProp("widgetDefaultsVersion", 1);
+
+        showDialBackdrop = true;
+        leadingZero = true;
+        setProp("showDialBackdrop", true);
+        setProp("leadingZero", true);
+        setProp("widgetDefaultsVersion", 2);
     }
 
     public function refreshDeviceSettings() as Void {

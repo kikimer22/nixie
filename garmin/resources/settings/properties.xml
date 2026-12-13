@@ -4,7 +4,7 @@
     <property id="widgetAccent" type="number">0</property>
     <property id="showDialBackdrop" type="boolean">true</property>
     <property id="timeFormat" type="number">0</property>
-    <property id="leadingZero" type="boolean">false</property>
+    <property id="leadingZero" type="boolean">true</property>
     <property id="colonBlink" type="boolean">false</property>
     <property id="wakeAnim" type="boolean">true</property>
     <property id="headerLeft" type="number">9</property>
@@ -21,5 +21,5 @@
     <property id="aodSlot2" type="number">2</property>
     <property id="aodSlot3" type="number">3</property>
     <property id="aodSlot4" type="number">6</property>
-    <property id="widgetDefaultsVersion" type="number">0</property>
+    <property id="widgetDefaultsVersion" type="number">2</property>
 </properties>
