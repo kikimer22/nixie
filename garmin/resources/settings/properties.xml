@@ -10,15 +10,16 @@
     <property id="headerLeft" type="number">9</property>
     <property id="headerRight" type="number">8</property>
     <property id="dateFormat" type="number">0</property>
-    <property id="slot1" type="number">0</property>
-    <property id="slot2" type="number">0</property>
-    <property id="slot3" type="number">0</property>
-    <property id="slot4" type="number">0</property>
+    <property id="slot1" type="number">1</property>
+    <property id="slot2" type="number">2</property>
+    <property id="slot3" type="number">3</property>
+    <property id="slot4" type="number">6</property>
     <property id="aodMirrorActive" type="boolean">true</property>
     <property id="aodHeaderLeft" type="number">9</property>
     <property id="aodHeaderRight" type="number">8</property>
-    <property id="aodSlot1" type="number">0</property>
-    <property id="aodSlot2" type="number">0</property>
-    <property id="aodSlot3" type="number">0</property>
-    <property id="aodSlot4" type="number">0</property>
+    <property id="aodSlot1" type="number">1</property>
+    <property id="aodSlot2" type="number">2</property>
+    <property id="aodSlot3" type="number">3</property>
+    <property id="aodSlot4" type="number">6</property>
+    <property id="widgetDefaultsVersion" type="number">0</property>
 </properties>

@@ -34,17 +34,17 @@ class NixieSettings {
     public var headerLeft as Number = METRIC_DATE;
     public var headerRight as Number = METRIC_TEMP;
     public var dateFormat as Number = 0;
-    public var slot1 as Number = METRIC_OFF;
-    public var slot2 as Number = METRIC_OFF;
-    public var slot3 as Number = METRIC_OFF;
-    public var slot4 as Number = METRIC_OFF;
+    public var slot1 as Number = METRIC_STEPS;
+    public var slot2 as Number = METRIC_BATTERY;
+    public var slot3 as Number = METRIC_BODY_BATTERY;
+    public var slot4 as Number = METRIC_STRESS;
     public var aodMirrorActive as Boolean = true;
     public var aodHeaderLeft as Number = METRIC_DATE;
     public var aodHeaderRight as Number = METRIC_TEMP;
-    public var aodSlot1 as Number = METRIC_OFF;
-    public var aodSlot2 as Number = METRIC_OFF;
-    public var aodSlot3 as Number = METRIC_OFF;
-    public var aodSlot4 as Number = METRIC_OFF;
+    public var aodSlot1 as Number = METRIC_STEPS;
+    public var aodSlot2 as Number = METRIC_BATTERY;
+    public var aodSlot3 as Number = METRIC_BODY_BATTERY;
+    public var aodSlot4 as Number = METRIC_STRESS;
 
     public var lampColorHex as Number = 0xFF5800;
     public var wireTintHex as Number = 0xFF7518;
@@ -85,19 +85,56 @@ class NixieSettings {
         headerLeft = readNumber("headerLeft", METRIC_DATE, 0, 9);
         headerRight = readNumber("headerRight", METRIC_TEMP, 0, 9);
         dateFormat = readNumber("dateFormat", 0, 0, 2);
-        slot1 = readNumber("slot1", METRIC_OFF, 0, 9);
-        slot2 = readNumber("slot2", METRIC_OFF, 0, 9);
-        slot3 = readNumber("slot3", METRIC_OFF, 0, 6);
-        slot4 = readNumber("slot4", METRIC_OFF, 0, 6);
+        slot1 = readNumber("slot1", METRIC_STEPS, 0, 9);
+        slot2 = readNumber("slot2", METRIC_BATTERY, 0, 9);
+        slot3 = readNumber("slot3", METRIC_BODY_BATTERY, 0, 6);
+        slot4 = readNumber("slot4", METRIC_STRESS, 0, 6);
         aodMirrorActive = readBoolean("aodMirrorActive", true);
         aodHeaderLeft = readNumber("aodHeaderLeft", METRIC_DATE, 0, 9);
         aodHeaderRight = readNumber("aodHeaderRight", METRIC_TEMP, 0, 9);
-        aodSlot1 = readNumber("aodSlot1", METRIC_OFF, 0, 9);
-        aodSlot2 = readNumber("aodSlot2", METRIC_OFF, 0, 9);
-        aodSlot3 = readNumber("aodSlot3", METRIC_OFF, 0, 6);
-        aodSlot4 = readNumber("aodSlot4", METRIC_OFF, 0, 6);
+        aodSlot1 = readNumber("aodSlot1", METRIC_STEPS, 0, 9);
+        aodSlot2 = readNumber("aodSlot2", METRIC_BATTERY, 0, 9);
+        aodSlot3 = readNumber("aodSlot3", METRIC_BODY_BATTERY, 0, 6);
+        aodSlot4 = readNumber("aodSlot4", METRIC_STRESS, 0, 6);
+        migrateWidgetDefaults();
         recomputeColors();
         refreshDeviceSettings();
+    }
+
+    private function migrateWidgetDefaults() as Void {
+        var defaultsVersion = readNumber("widgetDefaultsVersion", 0, 0, 1);
+        if (defaultsVersion >= 1) {
+            return;
+        }
+
+        var allActiveSlotsOff = slot1 == METRIC_OFF && slot2 == METRIC_OFF &&
+            slot3 == METRIC_OFF && slot4 == METRIC_OFF;
+        if (allActiveSlotsOff) {
+            slot1 = METRIC_STEPS;
+            slot2 = METRIC_BATTERY;
+            slot3 = METRIC_BODY_BATTERY;
+            slot4 = METRIC_STRESS;
+            setProp("slot1", slot1);
+            setProp("slot2", slot2);
+            setProp("slot3", slot3);
+            setProp("slot4", slot4);
+            if (!showDialBackdrop) {
+                showDialBackdrop = true;
+                setProp("showDialBackdrop", true);
+            }
+            if (aodMirrorActive && aodSlot1 == METRIC_OFF && aodSlot2 == METRIC_OFF &&
+                aodSlot3 == METRIC_OFF && aodSlot4 == METRIC_OFF) {
+                aodSlot1 = METRIC_STEPS;
+                aodSlot2 = METRIC_BATTERY;
+                aodSlot3 = METRIC_BODY_BATTERY;
+                aodSlot4 = METRIC_STRESS;
+                setProp("aodSlot1", aodSlot1);
+                setProp("aodSlot2", aodSlot2);
+                setProp("aodSlot3", aodSlot3);
+                setProp("aodSlot4", aodSlot4);
+            }
+        }
+        setProp("widgetDefaultsVersion", 1);
     }
 
     public function refreshDeviceSettings() as Void {

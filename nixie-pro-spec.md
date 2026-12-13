@@ -278,8 +278,10 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 | Верхній слот зліва (`headerLeft`) | **Date** (будь-яке джерело з §4.4 або Off) |
 | Верхній слот справа (`headerRight`) | **Weather** (будь-яке джерело з §4.4 або Off) |
 | Формат дати (`dateFormat`) | **`THU 19`** / `19 DEC` / `DEC 19` (автоматично локалізується мовою годинника) |
-| Слоти 1–4 Active (`slot1..slot4`) | **Off** / джерело з §4.4 (для слотів 3–4 лише метрики 0–100%) |
+| Слоти 1–4 Active (`slot1..slot4`) | **Steps / Battery / Body Battery / Stress** відповідно; кожен слот можна вимкнути або перемкнути на джерело з §4.4 (для слотів 3–4 лише метрики 0–100%) |
 | Режим слотів AOD (`aodMirrorActive`) | **On** (дзеркалити всі 6 слотів Active) / Off (`Custom AOD` — окремі `aodHeaderLeft`, `aodHeaderRight`, `aodSlot1..4`) |
+
+Якщо в налаштуваннях попередньої версії всі периферійні Active-слоти вимкнені, одноразова міграція `widgetDefaultsVersion` призначає ці чотири метрики та вмикає `showDialBackdrop`, якщо він був вимкнений. Нові інсталяції використовують ті самі дефолти з `properties.xml`.
 
 ---
 

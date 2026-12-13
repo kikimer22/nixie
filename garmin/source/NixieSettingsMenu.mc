@@ -75,7 +75,7 @@ class NixieSettingsMenu extends WatchUi.Menu2 {
             "widgetAccent",
             null
         ));
-        var toggleSub as { :enabled as String or ResourceId or Null, :disabled as String or ResourceId or Null } = {
+        var toggleSub = {
             :enabled => Rez.Strings.OptOn,
             :disabled => Rez.Strings.OptOff
         };

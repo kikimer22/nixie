@@ -1,10 +1,10 @@
 # План розробки Garmin Watch Face (T2) — Nixie Pro
 
-**Версія:** 1.13 (синхронізовано з єдиною повною спекою `nixie-pro-spec 1.5.md` **v1.14**) · **Дата:** 13 грудня 2026  
+**Версія:** 1.13 (синхронізовано з єдиною повною спекою `nixie-pro-spec.md` **v1.14**) · **Дата:** 13 грудня 2026\
 **Передумова (T1):** ✅ **Виконано** — усі 64 верифіковані PNG-бітмапи (`190.8 КБ`, `packingFormat="png"`, без `<palette>`), `drawables.xml` (`<?xml ...?>`) та BMFont `nixie_22` (`256 × 512`, `239` гліфів, `fonts.xml`) готові в `garmin/resources/`.  
 **Статус T2:** ✅ **P0–P5 реалізовано та загартовано в `garmin/`** (`manifest.xml`, `monkey.jungle`, `.gitignore`, `launcher_icon.png`, `strings.xml` `eng`+`ukr` 52/52, `properties.xml`, `settings.xml` + 10 модулів Monkey C `-l 3` у `garmin/source/`; 0-alloc 1 Гц рендер, Sleep без 1 Гц HR-пробуджень VM, фінальний аудит — **0 Critical / 0 Major / 0 Minor**) · ⏳ **P6** (компіляція `monkeyc`, Simulator Heat Map / Memory Profiler та side-load на fēnix 9 Pro у Connect IQ SDK 9.3.0).
 
-Повний опис вимог, коду `NixieCompositor`, burn-in орбіти, налаштувань та критеріїв приймання див. у `nixie-pro-spec 1.5.md` (v1.14).
+Повний опис вимог, коду `NixieCompositor`, burn-in орбіти, налаштувань та критеріїв приймання див. у `nixie-pro-spec.md` (v1.14).
 
 ## 0. Заморожені константи runtime (`L` + `AOD` 1:1, після подвійного SDK/Performance/Autonomy аудиту)
 

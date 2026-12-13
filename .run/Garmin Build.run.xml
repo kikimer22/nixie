@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Garmin Build (fenix9pro47mm)" type="ShConfigurationType">
+    <option name="SCRIPT_PATH" value="$PROJECT_DIR$/garmin/build.sh" />
+    <option name="SCRIPT_OPTIONS" value="" />
+    <option name="INDEPENDENT_SCRIPT_PATH" value="false" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="PASS_PARENT_ENVS" value="true" />
+    <option name="SCRIPT_INTERPRETER" value="/bin/bash" />
+    <option name="SCRIPT_INTERPRETER_OPTIONS" value="" />
+    <option name="EXECUTE_IN_TERMINAL" value="false" />
+    <envs>
+      <env name="CONNECTIQ_DEVICE" value="fenix9pro47mm" />
+    </envs>
+    <method v="2" />
+  </configuration>
+</component>

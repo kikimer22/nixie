@@ -287,8 +287,8 @@ class DataService {
 
     private function readFloors() as MetricSnapshot {
         var info = getActivityInfoCached();
-        var floors as Number? = (info has :floorsClimbed) ? info.floorsClimbed : null;
-        var goal as Number? = (info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
+        var floors = (info has :floorsClimbed) ? info.floorsClimbed : null;
+        var goal = (info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
         if (floors != null) {
             var g = (goal != null && goal > 0) ? goal.toFloat() : 10.0f;
             _snapshot.set(floors.toString(), floors.toFloat() / g, true);
@@ -300,7 +300,7 @@ class DataService {
 
     private function readActiveMinutes() as MetricSnapshot {
         var info = getActivityInfoCached();
-        var mins as Number? = null;
+        var mins = null;
         var week = info.activeMinutesWeek;
         if (week != null) {
             mins = week.total;
@@ -316,7 +316,7 @@ class DataService {
     }
 
     private function readHeartRate() as MetricSnapshot {
-        var hr as Number? = null;
+        var hr = null;
         if (_hrSubscribed) {
             hr = toNumberOrNull(_compValues[NixieSettings.METRIC_HEART]);
         } else if (_hasComplications) {
@@ -386,10 +386,10 @@ class DataService {
 
         var med = Gregorian.info(now, Time.FORMAT_MEDIUM);
         var dayStr = med.day.toString();
-        var formatted as String;
+        var formatted = "";
 
         if (dateFormat == 0) {
-            var dowStr as String;
+            var dowStr = "";
             if (med.day_of_week instanceof Lang.String) {
                 dowStr = Utf8Util.toUpper(med.day_of_week as String);
             } else {
@@ -399,7 +399,7 @@ class DataService {
             }
             formatted = dowStr + " " + dayStr;
         } else {
-            var monStr as String;
+            var monStr = "";
             if (med.month instanceof Lang.String) {
                 monStr = Utf8Util.toUpper(med.month as String);
             } else {
