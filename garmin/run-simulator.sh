@@ -9,14 +9,18 @@ SDK="${CONNECTIQ_SDK:-}"
 
 if [[ -z "$SDK" ]]; then
     SDK_ROOT="${CONNECTIQ_SDK_ROOT:-$HOME/Library/Application Support/Garmin/ConnectIQ/Sdks}"
-    for COMPILER in "$SDK_ROOT"/connectiq-sdk-mac-9.3.0-*/bin/monkeyc; do
-        [[ -x "$COMPILER" ]] || continue
-        SDK="${COMPILER%/bin/monkeyc}"
-    done
+    LATEST_COMPILER="$(
+        find "$SDK_ROOT" -maxdepth 3 -path '*/connectiq-sdk-mac-*/bin/monkeyc' -type f -perm -111 2>/dev/null \
+            | { sort -V 2>/dev/null || sort; } \
+            | tail -n 1 || true
+    )"
+    if [[ -n "$LATEST_COMPILER" ]]; then
+        SDK="${LATEST_COMPILER%/bin/monkeyc}"
+    fi
 fi
 
 if [[ -z "$SDK" || ! -x "$SDK/bin/monkeyc" || ! -x "$SDK/bin/connectiq" || ! -x "$SDK/bin/monkeydo" ]]; then
-    printf 'Connect IQ SDK 9.3.0 with simulator tools not found. Set CONNECTIQ_SDK to the SDK directory.\n' >&2
+    printf 'Connect IQ SDK with simulator tools not found. Set CONNECTIQ_SDK to the SDK directory.\n' >&2
     exit 1
 fi
 

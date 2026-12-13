@@ -1,0 +1,25 @@
+# Dependencies & Web build
+node_modules/
+dist/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# IDE & OS local state
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.DS_Store
+
+# Browser test artifacts
+.playwright-cli/
+
+# Garmin build outputs & signing keys
+garmin/bin/
+garmin/developer_key.der
+*.prg
+*.iq
+*.log

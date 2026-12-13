@@ -363,7 +363,7 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
     worstConsecMin = Math.max(worstConsecMin, r.maxConsecMin);
   }
   const bmAtlasData = getImageData(bundle.bmfont.atlas);
-  const bmTestStrings = ['88888', '100%', '12450', 'THU 19', 'ЧТ 19', '19°C'];
+  const bmTestStrings = ['88888', '100%', '12450', '8520', 'THU 19', 'ЧТ 19', 'WED 07 OCT', '19°C'];
   for (const str of bmTestStrings) {
     const r = checkBmFontStringBurnIn(bundle.bmfont, bmAtlasData, str, AOD_ORBIT);
     totalBurnInViolations += r.violations;

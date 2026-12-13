@@ -62,14 +62,14 @@ export const GARMIN_EXPECTED_BITMAPS = 64;
 // Pixel-aligned 1:1 with colon_l.png rings (142 + 20 + 42 = 204, 142 + 20 + 79 = 241), rendered as 1px hollow circles (r=3)
 export const AOD_COLON_RADIUS = 3;
 export const AOD_COLON_YS: [number, number] = [204, 241];
-// Mathematically verified [0,0]-anchored 4-phase burn-in orbit: 0px jump on Sleep entry, 0 pixels lit > 3 consecutive min across all 10 hollow digits, 9 AOD icons & 6 BMFont strings
+// Mathematically verified [0,0]-anchored 4-phase burn-in orbit: 0px jump on Sleep entry, 0 pixels lit > 3 consecutive min across all 10 hollow digits, 9 AOD icons & all nixie_22 strings
 export const AOD_ORBIT: readonly [number, number][] = [
   [0, 0],
-  [6, 6],
+  [5, 7],
   [-2, -8],
-  [8, -3],
+  [-8, 3],
 ];
-export const AOD_ARC_RADIUS = 212; // Unified Active & AOD arc radius (0px radius jump); outer hollow rim r=214 + maxOrbit 8.54 = 222.54 < 227 (4.5px bezel clearance)
+export const AOD_ARC_RADIUS = 212; // Unified Active & AOD arc radius (0px radius jump); outer hollow rim r=214 + maxOrbit 8.60 = 222.60 < 227 (4.4px bezel clearance)
 export const AOD_MAX_RATIO = 0.06;
 
 // Top Header Line above the Nixie windows (y = 123): optional Date (left) + optional Weather (right), auto-centered at x=227 when only 1 is enabled

@@ -55,8 +55,8 @@ class NixieSettings {
     public var widgetTrackHex as Number = 0x290E00;
     public var widgetTrackOpaqueArgb as Number = 0xFF290E00;
     public var widgetHaloArgb as Number = 0x40FF5800;
-    public var aodColorHex as Number = 0xB33E00;
-    public var aodColorOpaqueArgb as Number = 0xFFB33E00;
+    public var aodColorHex as Number = 0x4D1A00;
+    public var aodColorOpaqueArgb as Number = 0xFF4D1A00;
 
     public var lampTintOpts as { :tintColor as Graphics.ColorType };
     public var digitTintOpts as { :tintColor as Graphics.ColorType };
@@ -107,7 +107,7 @@ class NixieSettings {
             return;
         }
 
-        if (defaultsVersion < 1) {
+        if (defaultsVersion == 0) {
             var allActiveSlotsOff = slot1 == METRIC_OFF && slot2 == METRIC_OFF &&
                 slot3 == METRIC_OFF && slot4 == METRIC_OFF;
             if (allActiveSlotsOff) {
@@ -130,13 +130,13 @@ class NixieSettings {
                     setProp("aodSlot3", aodSlot3);
                     setProp("aodSlot4", aodSlot4);
                 }
+                showDialBackdrop = true;
+                leadingZero = true;
+                setProp("showDialBackdrop", true);
+                setProp("leadingZero", true);
             }
         }
 
-        showDialBackdrop = true;
-        leadingZero = true;
-        setProp("showDialBackdrop", true);
-        setProp("leadingZero", true);
         setProp("widgetDefaultsVersion", 2);
     }
 
@@ -156,7 +156,7 @@ class NixieSettings {
         widgetTrackHex = mixColor(lampColorHex, 0x000000, 0.84f);
         widgetTrackOpaqueArgb = makeAlphaColor(widgetTrackHex, 255);
         widgetHaloArgb = makeAlphaColor(lampColorHex, 64);
-        aodColorHex = mixColor(lampColorHex, 0x000000, 0.30f);
+        aodColorHex = mixColor(lampColorHex, 0x000000, 0.70f);
         aodColorOpaqueArgb = makeAlphaColor(aodColorHex, 255);
 
         lampTintOpts = { :tintColor => lampColorHex };

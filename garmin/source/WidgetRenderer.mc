@@ -187,7 +187,7 @@ class WidgetRenderer {
                             dc.drawArc(cx, cy, RING_R - 2, Graphics.ARC_CLOCKWISE, 90, endDeg);
                             dc.drawArc(cx, cy, RING_R + 2, Graphics.ARC_CLOCKWISE, 90, endDeg);
                             drawRadialCap(dc, cx, cy, (RING_R - 2).toFloat(), (RING_R + 2).toFloat(), 90.0f);
-                            drawRadialCap(dc, cx, cy, (RING_R - 2).toFloat(), (RING_R + 2).toFloat(), endDegFloat);
+                            drawRadialCap(dc, cx, cy, (RING_R - 2).toFloat(), (RING_R + 2).toFloat(), endDeg.toFloat());
                         }
                     }
                 }
@@ -270,7 +270,7 @@ class WidgetRenderer {
                     dc.drawArc(cx, cy, radius - 2, dir, startDeg, endDeg);
                     dc.drawArc(cx, cy, radius + 2, dir, startDeg, endDeg);
                     drawRadialCap(dc, cx, cy, (radius - 2).toFloat(), (radius + 2).toFloat(), startDeg.toFloat());
-                    drawRadialCap(dc, cx, cy, (radius - 2).toFloat(), (radius + 2).toFloat(), endDegFloat);
+                    drawRadialCap(dc, cx, cy, (radius - 2).toFloat(), (radius + 2).toFloat(), endDeg.toFloat());
                 }
             }
         }

@@ -7,9 +7,9 @@ import Toybox.WatchUi;
 class NixieView extends WatchUi.WatchFace {
     private static const AOD_ORBIT as Array<Array<Number>> = [
         [0, 0],
-        [6, 6],
+        [5, 7],
         [-2, -8],
-        [8, -3]
+        [-8, 3]
     ];
 
     private static const WAKE_SCRIM_ALPHAS as Array<Number> = [200, 120, 45, 0];
