@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="bcf0f075-6990-415f-ba3f-bc78334b213a" name="Changes" comment="feat(assets): add assets v1" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+    <option name="UPDATE_TYPE" value="REBASE" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;kikimer22&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/kikimer22/nixie.git&quot;,
+    &quot;accountId&quot;: &quot;df82315b-bfe5-4ada-a998-25d70b4886de&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0000187861459364" />
+      <entry key="MS500" value="1.1274461876937771" />
+      <entry key="S2" value="2.207232726977631" />
+      <entry key="S5" value="3.650305557593109" />
+      <entry key="S10" value="5.394014671467927" />
+      <entry key="S30" value="9.241552824832173" />
+      <entry key="S60" value="12.234057840933927" />
+      <entry key="M2" value="17.807693693112178" />
+      <entry key="M5" value="31.59274316427146" />
+      <entry key="M10" value="47.14489756353009" />
+      <entry key="M15" value="57.044562038902924" />
+      <entry key="M30" value="71.89140217600925" />
+      <entry key="H1" value="82.12628823943399" />
+      <entry key="H2" value="88.18808118306386" />
+      <entry key="H4" value="91.49390384673801" />
+      <entry key="D1" value="94.40116464344008" />
+      <entry key="W1" value="94.9140895282657" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9526561442622887" />
+      <entry key="MS500" value="1.1168901571656689" />
+      <entry key="S2" value="2.2024761345687445" />
+      <entry key="S5" value="3.647072402248122" />
+      <entry key="S10" value="5.391465680279398" />
+      <entry key="S30" value="9.239997288268347" />
+      <entry key="S60" value="12.23301403366037" />
+      <entry key="M2" value="17.806926298474387" />
+      <entry key="M5" value="31.592176868267355" />
+      <entry key="M10" value="47.14444814635962" />
+      <entry key="M15" value="57.04418723792907" />
+      <entry key="M30" value="71.89115659912841" />
+      <entry key="H1" value="82.12614500623894" />
+      <entry key="H2" value="88.18800345996246" />
+      <entry key="H4" value="91.49386331343564" />
+      <entry key="D1" value="94.40115764228271" />
+      <entry key="W1" value="94.91408852190254" />
+    </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 2,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3NMucKWE0M4A7c3Sbk3fCpmoUpI" />
+  <component name="ProjectViewState">
+    <option name="compactDirectories" value="true" />
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+    <option name="showScratchesAndConsoles" value="false" />
+    <option name="sortByType" value="true" />
+    <option name="sortKey" value="BY_TYPE" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "javascript.preferred.runtime.type.id": "node",
+    "last_opened_file_path": "/Users/ruslansalnikov/WebstormProjects/nixie",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.stylelint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.stylelint": "/Users/ruslansalnikov/.nvm/versions/node/v22.15.0/lib/node_modules/stylelint",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "ts.external.directory.path": "/Users/ruslansalnikov/.nvm/versions/node/v22.15.0/lib/node_modules/typescript/lib"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$" />
+    </key>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-WS-263.8311.213" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="bcf0f075-6990-415f-ba3f-bc78334b213a" name="Changes" comment="" />
+      <created>1797069336479</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1797069336479</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat(assets): add assets v1" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(assets): add assets v1" />
+  </component>
+</project>
