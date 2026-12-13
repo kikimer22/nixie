@@ -1,0 +1,8 @@
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+*.fdbg
+*.o
+developer_key*
+.DS_Store

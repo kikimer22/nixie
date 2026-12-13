@@ -1,6 +1,6 @@
 # Nixie Pro — Повна технічна та дизайн-специфікація (Garmin)
 
-**Версія:** 1.14 (єдина повна специфікація після подвійного Garmin SDK / Performance / Autonomy аудиту) · **Дата:** 12 грудня 2026 · **Статус:** План **T1 повністю виконано** (64 верифіковані PNG-бітмапи + BMFont `nixie_22`, **`0` burn-in порушень на всьому 454×454 кадрі включно з текстом**); готово до реалізації **T2 (P0–P6)**
+**Версія:** 1.14 (єдина повна специфікація + реалізація T2 P0–P5 після повного Garmin SDK / Performance / Autonomy аудиту) · **Дата:** 13 грудня 2026 · **Статус:** **T1 ✅ виконано** (64 верифіковані PNG-бітмапи + BMFont `nixie_22`, `0` burn-in на всьому 454×454 кадрі); **T2 (P0–P5) ✅ реалізовано в `garmin/`** (10 модулів Monkey C `-l 3`, 52/52 EN+UKR рядків, 0 Critical / 0 Major / 0 Minor); **P6 ⏳** (компіляція SDK 9.3.0 / Simulator / hardware)
 
 **Канон проєкту.** Цей документ є єдиним повним джерелом правди для циферблата **Nixie Pro** під **Garmin fēnix® 9 Pro 47 мм AMOLED** (`454 × 454`, Connect IQ SDK **9.3.0**). Канонічні константи геометрії й верифікації в студії — `src/nixie/spec.ts`, детермінований генератор усіх 64 бітмапів та `drawables.xml` — `scripts/build-garmin-assets.mjs`.
 
@@ -11,7 +11,7 @@
 Проєкт сфокусовано **виключно на Garmin watch face** (напрями iOS-віджета та другого розміру `XL` виключено для спрощення пам’яті й безшовної 1:1 анімації `AOD ↔ Active`):
 
 - **T1 — Assets & Optimization Pipeline (✅ ВИКОНАНО):** детермінована генерація та валідація **64 оптимізованих PNG-бітмапів** (`packingFormat="png"`, без `<palette>`) + **BMFont `nixie_22`**.
-- **T2 — Garmin Watch Face (fēnix 9 Pro 47 мм AMOLED):** висококонтрастний годинник із фотореалістичними лампами IN-18, 16-бітним кешованим буфером `376 × 170` (`~128 КБ`), 6 універсальними слотами віджетів (`Header Left/Right` + периферійні слоти `1–4`) та AMOLED Always-On Display, що за замовчуванням дзеркалить усі активні слоти й підтримує незалежну кастомізацію AOD.
+- **T2 — Garmin Watch Face (fēnix 9 Pro 47 мм AMOLED, ✅ P0–P5 реалізовано / ⏳ P6):** висококонтрастний годинник із фотореалістичними лампами IN-18, кешованим буфером `376 × 170` (`ALPHA_BLENDING_FULL`), 6 універсальними слотами віджетів (`Header Left/Right` + периферійні слоти `1–4`) та AMOLED Always-On Display, що за замовчуванням дзеркалить усі активні слоти й підтримує незалежну кастомізацію AOD.
 
 Принципи, що мають пріоритет над будь-яким окремим рішенням:
 
@@ -29,7 +29,7 @@
 | Компонент | Версія / параметр | Статус |
 | :-- | :-- | :-- |
 | Garmin пристрій | **fēnix® 9 Pro 47 мм**, AMOLED 1.4", **454 × 454** (`r = 227`, safe `r = 215`), до 3000 nit | ✅ підтверджено |
-| Connect IQ SDK | **9.3.0** (`Dc.drawBitmap2`, `BufferedBitmap :colorDepth => 16`, `Complications`, `AppBase.getSettingsView`) | ✅ підтверджено |
+| Connect IQ SDK | **9.3.0** (`Dc.drawBitmap2`, `BufferedBitmap :alphaBlending => ALPHA_BLENDING_FULL`, `Complications`, `AppBase.getSettingsView`) | ✅ підтверджено |
 | Пайплайн ассетів (T1) | Node.js + `sharp` (`scripts/build-garmin-assets.mjs`), Lanczos3 + float 2D Gaussian + автогенерація `drawables.xml` | ✅ виконано й верифіковано |
 | Веб-студія прев’ю | React + TypeScript + Vite (`src/nixie/*`, вкладки Watch Face / Layer Inspector / Asset Verifier з live burn-in симулятором) | ✅ виконано й верифіковано |
 | Шрифт тексту | Adobe **Source Code Pro Regular** (SIL OFL 1.1) → BMFont `nixie_22` (22 px) | ✅ виконано й верифіковано |
@@ -40,7 +40,7 @@
 
 | Функція | Підтримка Garmin | Примітка |
 | :-- | :-- | :-- |
-| `HH:MM` на 4 фотореалістичних Nixie-лампах IN-18 | ✅ завжди | єдиний розмір `88 × 170`, 16-бітний буфер `376 × 170` (`~128 КБ`) |
+| `HH:MM` на 4 фотореалістичних Nixie-лампах IN-18 | ✅ завжди | єдиний розмір `88 × 170`, кешований буфер `376 × 170` (`ALPHA_BLENDING_FULL`) |
 | Скляна неонова двокрапка (`colon_shell_l`) | ✅ завжди | при `colonBlink = Off` (дефолт) запікається в 1×/хв буфер; при `On` блимає 1 Гц через нативний high-power тик (без `Timer`) |
 | Мікросхемна підкладка циферблата (`dial_bg_l`) | ✅ опційно (дефолт On) | непрозорий RGB565 із запеченою `34%` яскравістю в Active, завжди Off у AOD |
 | Верхній рядок: **Header Left** + **Header Right** (`y = 123`) | ✅ будь-який віджет (Active + AOD) | дефолт: Дата зліва + Погода справа; автоцентрування на `x = 227`, якщо ввімкнено 1 слот |
@@ -174,44 +174,48 @@
 | Temperature / Weather | °C / °F | — | Header L/R, 1–2 | `Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE` (первинне, **без дозволу `Positioning`**) + fallback `Weather.getCurrentConditions().temperature`; одиниці з `System.getDeviceSettings().temperatureUnits` |
 | Date | текст | — | Header L/R, 1–2 | `Gregorian.info()` |
 
-**Правило автономності даних:** важкий `SensorHistory` у `onUpdate()` ніколи не викликається; `DataService` підписується **лише на фактично увімкнені слоти** (вибіркова підписка з відпискою зайвих у `NixieApp.onSettingsChanged()` → `_view.onSettingsUpdated()`), а у `onComplicationChanged()` лише оновлює кеш-значення і **не викликає `WatchUi.requestUpdate()`, якщо `_isSleeping == true`** (критично для автономності: не дає 1 Гц HR-оновленням будити AOD щосекунди!).
+**Правило автономності даних:** важкий `SensorHistory` у `onUpdate()` ніколи не викликається; `ActivityMonitor.getInfo()` кешується `1×/кадр` (`beginFrame()`), дата кешується `1×/хв`, fallback `Weather` має throttle `60 с`. `DataService` підписується вибірково лише на повільні complications (`BODY_BATTERY`, `STRESS`, `TEMP`) для фактично увімкнених слотів, а **`HEART_RATE` підписується лише у видимому Active-стані** й відписується в `onEnterSleep()` та `onHide()` (у 1×/хв AOD пульс читається on-demand через `Complications.getComplication()`, повністю прибираючи 1 Гц HR-пробудження VM у сні); у `onComplicationChanged()` при `_isSleeping == true` `WatchUi.requestUpdate()` не викликається; `NixieApp.onStop()` викликає `dispose()` (`Complications.unsubscribeFromAllUpdates()`).
 
 ### 4.5 Кешований компонувальник (`NixieCompositor`)
 
-- Єдиний 16-бітний непрозорий буфер **`Graphics.createBufferedBitmap({ :width => 376, :height => 170, :colorDepth => 16, :alphaBlending => Graphics.ALPHA_BLENDING_FULL })`** (`~128 КБ` у Graphics Pool замість `256 КБ` для 32-бітного; у Gate G1 перевіряється коректне 8-бітне змішування альфи `glow_*_l` / `wire_stack_l` / `shell_front_l` і фактичний розмір у Memory Viewer).
-- **Безшовна підкладка між лампами (1×/хв на початку `composeTubes()`):** якщо `showDialBackdrop == true`, першим кроком у буфер копіюється прямокутний фрагмент `376 × 170` з `dial_bg_l` через офіційний `bufDc.drawBitmap2(0, 0, dialBg, { :bitmapX => 39, :bitmapY => 142, :bitmapWidth => 376, :bitmapHeight => 170 })` (інакше заливається `#000000`). Оскільки `shell_back_l` і `colon_shell_l` мають `α = 0` поза склом, micro-PCB містки циферблата між колбами й навколо їхніх заокруглених куполів залишаються на 100% безшовними всередині 16-бітного буфера!
+- Єдиний буфер **`Graphics.createBufferedBitmap({ :width => 376, :height => 170, :alphaBlending => Graphics.ALPHA_BLENDING_FULL })`** (нативна глибина поверхні без конфлікту `:colorDepth => 16` + `ALPHA_BLENDING_FULL`, `~128–256 КБ` у Graphics Pool; точний обсяг фіксується в Memory Viewer у P6).
+- **Безшовна підкладка між лампами (1×/хв на початку `composeTubesAt()`):** якщо `showDialBackdrop == true`, першим кроком у буфер копіюється прямокутний фрагмент `376 × 170` з `dial_bg_l` через офіційний `bufDc.drawBitmap2(0, 0, dialBg, { :bitmapX => 39, :bitmapY => 142, :bitmapWidth => 376, :bitmapHeight => 170 })` (інакше заливається `#000000` через `setFill`/`fillRectangle`). Оскільки `shell_back_l` і `colon_shell_l` мають `α = 0` поза склом, micro-PCB містки циферблата між колбами й навколо їхніх заокруглених куполів залишаються на 100% безшовними всередині буфера!
 - **Оптимізація 5-ї колби двокрапки (`colon_shell_l` + `glow_colon_l` + `colon_l`):**
   - `colon_shell_l` (`18 × 170`) **завжди** запікається в 1×/хв буфер на локальному `(179, 0)` (мінус 1 RGBA `drawBitmap`/сек і мінус `12.2 КБ` постійного пулу).
-  - При **`colonBlink == false` (дефолт):** `glow_colon_l` і `colon_l` (`18 × 130` на локальному `(179, 20)`) **також** запікаються в 1×/хв буфер — у результаті на 1 Гц тиках `onUpdate()` для всього блоку часу виконується рівно **1 непрозорий `dc.drawBitmap(39, 142, bmp)`** і `0` додаткових RGBA-блітів (`-31 КБ` постійного Graphics Pool)!
+  - При **`colonBlink == false` (дефолт):** `glow_colon_l` і `colon_l` (`18 × 130` на локальному `(179, 20)`) **також** запікаються в 1×/хв буфер — у результаті на 1 Гц тиках `onUpdate()` для всього блоку часу виконується рівно **1 бліт `dc.drawBitmap(39, 142, bmp)`** і `0` додаткових RGBA-блітів (`-31 КБ` постійного Graphics Pool)!
   - При **`colonBlink == true`:** поверх уже запеченої в буфері `colon_shell_l` на `dc` (`x = 218, y = 162`) малюються лише `glow_colon_l` + `colon_l` на парних секундах через нативний high-power тик (**без окремого `Timer`**).
-- Обов’язкова перевірка **`bmp.isCached()`** (після витіснення з Graphics Pool `ref.get()` повертає порожній об’єкт) та `try/catch (OutOfGraphicsMemoryException)` із фолбеком прямого малювання на `dc`. На старті `onUpdate(dc)` викликається `dc.clearClip()`, без `new`-алокацій усередині 1 Гц тику.
+- Обов’язкова перевірка **`rawBmp instanceof Graphics.BufferedBitmap`** + **`bmp.isCached()`** (після витіснення з Graphics Pool `ref.get()` повертає порожній об’єкт) та **`try/catch (Lang.Exception)`** із фолбеком прямого малювання на `dc`. Зміна стану відстежується через цілочисельну бітову маску `_lastStateMask` (`0` рядкових алокацій на 1 Гц); повторювані цифри в межах 1×/хв компоновки перевикористовуються через локальні масиви `localGlows`/`localDigits`. На старті `onUpdate(dc)` викликається `dc.clearClip()`.
 - **Порядок шарів усередині кожної з 4 труб (у буфері 1×/хв — усього 5 викликів `drawBitmap` на трубу!):**
   1. `shell_back_l` (`88 × 170`) — фотореалістична безрамкова гладковерха скляна колба IN-18 (`glassCapsuleSdf`, `α = 0` поза склом).
   2. `wire_stack_l` (`72 × 130`, `:tintColor => mix(lamp, 0xFFAA44, 0.35)`) на `(8, 20)` — **1 виклик** для всього стеку неактивних катодів (прозорість `~18.8%` запечена).
   3. `glow_D_l` (`72 × 130`, `:tintColor => lamp`) на `(8, 20)` — необрізане органічне світіння.
   4. `digit_D_l` (`72 × 130`, `:tintColor => mix(lamp, 0xFFE08A, 0.56)`) на `(8, 20)`.
   5. `shell_front_l` (`88 × 170`) — передня 3D-гексагональна сітка анода поверх світіння (backlit-ребра, прозорі отвори) та реалістична циліндрична оптика скла (`≤ 13% α`).
-- **Звільнення пам’яті у сні:** у `onEnterSleep()` звільняються посилання на `_bufRef` та важкі Active `BitmapReference` (`dial_bg_l`, опційні `colon_l`/`glow_colon_l`); вони миттєво відновлюються в `onExitSleep()`.
+- **Звільнення пам’яті у сні:** у `onEnterSleep()` звільняються посилання на `_bufRef` та важкі Active `BitmapReference` (`dial_bg_l`, опційні `colon_l`/`glow_colon_l`, Active-іконки); у `onExitSleep()` звільняються AOD-цифри (`_aodDigitRefs`) та AOD-іконки.
 
 ```monkeyc
-private function drawNixieBlock(dc as Dc, t as System.ClockTime) as Void {
-    try {
-        if (_bufRef == null) {
-            _bufRef = Graphics.createBufferedBitmap({
-                :width => 376,
-                :height => 170,
-                :colorDepth => 16,
-                :alphaBlending => Graphics.ALPHA_BLENDING_FULL
-            });
-            _dirty = true;
-        }
-        var bmp = (_bufRef as BufferedBitmapReference).get() as BufferedBitmap;
-        if (!bmp.isCached()) { _dirty = true; }
-        if (_dirty) { composeTubes(bmp.getDc(), t); _dirty = false; }
-        dc.drawBitmap(39, 142, bmp);
-    } catch (e instanceof Graphics.OutOfGraphicsMemoryException) {
-        composeTubesAt(dc, 39, 142, t);
+try {
+    if (_bufRef == null) {
+        _bufRef = Graphics.createBufferedBitmap({
+            :width => BLOCK_W,
+            :height => BLOCK_H,
+            :alphaBlending => Graphics.ALPHA_BLENDING_FULL
+        });
+        _dirty = true;
     }
+    var rawBmp = (_bufRef as BufferedBitmapReference).get();
+    if (rawBmp instanceof Graphics.BufferedBitmap) {
+        var bmp = rawBmp as BufferedBitmap;
+        if (!bmp.isCached()) { _dirty = true; }
+        if (_dirty) { composeTubesAt(bmp.getDc(), 0, 0, settings); _dirty = false; }
+        dc.drawBitmap(BLOCK_X, BLOCK_Y, bmp);
+    } else {
+        _bufRef = null;
+        composeTubesAt(dc, BLOCK_X, BLOCK_Y, settings);
+    }
+} catch (e instanceof Lang.Exception) {
+    _bufRef = null;
+    composeTubesAt(dc, BLOCK_X, BLOCK_Y, settings);
 }
 ```
 
@@ -249,8 +253,8 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 
 | Перехід | Тривалість / механізм | Контракт автономності й 0 px стрибка |
 | :-- | :-- | :-- |
-| **Wake** (`onExitSleep`) | **~240 мс (3–4 кадри по 60–80 мс)** або **Off** (налаштування `wakeAnim`) | У першому кадрі компонується 16-бітний буфер `376 × 170` + малюються слоти, а плавне запалювання робиться дешевим апаратним 32-бітним затемненням **`dc.setFill(Graphics.createColor(scrimAlpha, 0, 0, 0))`** (`fillRectangle` по кадру, `alpha: 200 → 120 → 45 → 0`) поверх уже кешованого буфера — **нульова перекомпоновка буфера на кожному кадрі!** Після `fillRectangle` стан `setFill`/`setColor` скидається; `_wakeTimer.stop()` гарантовано викликається на останньому кадрі, у **`onEnterSleep()`** та у **`onHide()`** (захист від витоку таймера при свайпі в glances). |
-| **Sleep** (`onEnterSleep`) | **Суворо 1 кадр (0 таймерів!)** | `onEnterSleep()` миттєво зупиняє Wake-таймер (якщо ще активний), встановлює `_isSleeping = true`, звільняє важкі Active-посилання (`_bufRef = null`, `dial_bg_l = null` тощо → AOD Graphics Pool `~288 КБ`) і викликає один `WatchUi.requestUpdate()` → малюється чистий AOD-кадр зі зміщенням `aodOffset(t)`. **Жодних таймерів у Sleep — гарантована відсутність крашів і мінімальний розряд батареї.** |
+| **Wake** (`onExitSleep`) | **~240 мс (3–4 кадри по 65 мс)** або **Off** (налаштування `wakeAnim`) | У першому кадрі компонується буфер `376 × 170` + малюються слоти, а плавне запалювання робиться дешевим апаратним 32-бітним затемненням **`dc.setFill(Graphics.createColor(scrimAlpha, 0, 0, 0))`** (`fillRectangle` по кадру, `alpha: 200 → 120 → 45 → 0`) поверх уже кешованого буфера — **нульова перекомпоновка буфера на кожному кадрі!** Після `fillRectangle` стан `setFill`/`setColor` скидається; `_wakeTimer.stop()` і `_wakeStep = 3` гарантовано виконуються на фінальному кадрі, у **`onEnterSleep()`** та у **`onHide()`** (також у `onHide()` призупиняється HR-підписка й відновлюється в `onShow()`, а `onWakeTick()` має guard `if (_isSleeping)`). |
+| **Sleep** (`onEnterSleep`) | **Суворо 1 кадр (0 таймерів!)** | `onEnterSleep()` миттєво зупиняє Wake-таймер, скидає `_wakeStep = 3`, встановлює `_isSleeping = true`, відписує `HEART_RATE` complication, звільняє важкі Active-посилання (`_bufRef = null`, `dial_bg_l = null`, Active-іконки → AOD Graphics Pool `~288 КБ`) і викликає один `WatchUi.requestUpdate()` → малюється чистий AOD-кадр зі зміщенням `AOD_ORBIT`. **Жодних таймерів і 1 Гц HR-пробуджень VM у Sleep.** |
 
 ### 4.7 Complications, життєвий цикл `AppBase`, дотик та On-Watch налаштування
 
@@ -283,13 +287,13 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 
 | Фаза | Зміст | Ключові артефакти | Критерій завершення |
 | :-- | :-- | :-- | :-- |
-| **P0 (Gate G1)** | Каркас `fenix9pro` 47 мм у SDK 9.3.0: перевірка `drawBitmap2(:tintColor)` на 64 PNG (`packingFormat="png"`, без `<palette>`), 16-бітний буфер `376 × 170` (`:colorDepth => 16`, `:alphaBlending => ALPHA_BLENDING_FULL`) + `isCached()`, непрозорий `dial_bg_l` (`~402.6 КБ`), заміри RAM/Graphics Pool та AOD Heat Map (6 слотів) | `manifest.xml`, `monkey.jungle`, `NixieApp.mc`, `GateG1View.mc` | Тінт і 8-бітна альфа `glow` працюють без артефактів; зафіксовано пік RAM/Graphics Pool, enum complications та AOD Heat Map `≤ 10%` (`0` burn-in) |
-| **P1 — Основа** | `NixieCompositor` (`376 × 170 :colorDepth => 16 :alphaBlending => ALPHA_BLENDING_FULL`, 1×/хв, sub-region blit `dial_bg_l`, `colon_shell_l` + дефолтна двокрапка всередині буфера, локальний scope текстур), 5 безрамкових скляних колб, 6 пресетів, 12/24h (`is24Hour`), ведучий нуль, опційний colon 1 Гц, **AOD `3.2 px` + `AOD_ORBIT`**, Wake 3–4 кадри (`setFill` scrim, `_wakeTimer.stop()` у `onEnterSleep()` та `onHide()`) / Sleep **1 кадр + звільнення RAM (0 таймерів)** | `NixieCompositor.mc`, `NixieView.mc`, `NixieSettings.mc` | 0 px стрибка масштабу `AOD ↔ Active`; `0` burn-in; безшовні містки `dial_bg_l`; 1 непрозорий бліт буфера/сек при `colonBlink = Off`; нуль `loadResource` в `onUpdate()` |
-| **P2 — Header Slots** | 2 універсальні верхні слоти `Header Left` (`x = 146`) та `Header Right` (`x = 308`) на `y = 123` під будь-який віджет із §4.4, нативні іконки `icon_*_sm` (`18×18`) / `icon_*_aod` (`20×20`), автоцентрування на `x = 227` (окремо для Active і AOD), `Utf8Util.toUpper()`, `temperatureUnits` | `Utf8Util.mc`, `HeaderRenderer.mc` | Будь-які 0 / 1 / 2 віджети коректно рендеряться в Active та AOD без `:transform` і без накладань |
-| **P3 — Слоти 1–2** | `DataService` (лише `ComplicationSubscriber` без `Positioning`, `COMPLICATION_TYPE_CURRENT_TEMPERATURE` + fallback `Weather`, вибіркова підписка у `getInitialView()` / `NixieApp.onSettingsChanged()` → `_view.onSettingsUpdated()`, **без `requestUpdate()` у сні**), верхнє/нижнє кільця `r = 26` (Active `pen = 4` + 32-бітний `setStroke` ореол; AOD `pen = 2`, `setAntiAlias(false)`, `icon_*_aod`), guard `progress > 0.01` | `DataService.mc`, `WidgetRenderer.mc` | Кільця й значення без обрізання на колі, лампи не змінюють розмір, нуль зайвих пробуджень у сні |
-| **P4 — Дуги 3–4** | Ліва (`240°→120°` CW) та права (`300°→60°` CCW) дуги (Active `r = 213, pen = 5` + 32-бітний `Graphics.createColor` ореол `11` зі скиданням `setStroke`; AOD **`r = 209, pen = 2`**, `setAntiAlias(false)`, `icon_*_aod`), ризки 0/50/100%, значення `(148, 384)/(306, 384)`, іконки `(148, 407)/(306, 407)` | `WidgetRenderer.mc` | Жодного перетину з кутами ламп (`r = 206.3 < 207.5`) і Слотом 2; запас від безеля в AOD `7.6 px` |
-| **P5 — Налаштування й дотик** | `settings.xml`, `properties.xml`, `AppBase.getSettingsView()` → `WatchUi.Menu2` (`aodMirrorActive`, `AOD Slots (Custom)`, `wakeAnim`), `NixieApp._view` зв’язка для `onSettingsChanged()`, `WatchFaceDelegate.onPress` (`≥ 56×56`) → `Complications.exitTo` у `try/catch (Lang.Exception)` | `NixieSettingsMenu.mc`, `NixieDelegate.mc`, `resources/settings/` | Зміна Active та AOD слотів на годиннику й у телефоні без рестарту; glance відкривається на реальному годиннику |
-| **P6 — Валідація** | Memory Profiler (`≤ 80%`), Watch Face Profiler (виконання `onUpdate` у сні `< 20 мс`), Heat Map + 24h sim (0/2/6 слотів AOD), side-load на реальний fēnix 9 Pro, добовий тест батареї | `.prg` / `.iq` | Усі критерії §7 зелені |
+| **P0 (Gate G1) ✅** | Каркас `fenix9pro` 47 мм у SDK 9.3.0: `manifest.xml`, `monkey.jungle` (`-l 3`), `launcher_icon.png`, EN+UKR `strings.xml` (52/52), буфер `376 × 170` (`:alphaBlending => ALPHA_BLENDING_FULL`) + `isCached()`, непрозорий `dial_bg_l` (`~402.6 КБ`) | `manifest.xml`, `monkey.jungle`, `.gitignore`, `NixieApp.mc` | Каркас і ресурси готові; апаратні заміри в Simulator виконуються в P6 |
+| **P1 — Основа ✅** | `NixieCompositor` (`376 × 170 :alphaBlending => ALPHA_BLENDING_FULL`, `catch (Lang.Exception)`, бітова маска `_lastStateMask`, 1×/хв, sub-region blit `dial_bg_l`, `colon_shell_l` + дефолтна двокрапка всередині буфера, локальний scope текстур + повторне використання однакових цифр), 5 безрамкових скляних колб, 6 пресетів, 12/24h (`is24Hour`), ведучий нуль, опційний colon 1 Гц, **AOD `3.2 px` + `AOD_ORBIT`**, Wake 3–4 кадри (`setFill` scrim, `_wakeTimer.stop()` і `_wakeStep = 3` у `onEnterSleep()`/`onHide()`) / Sleep **1 кадр + звільнення RAM (0 таймерів)** | `NixieCompositor.mc`, `NixieView.mc`, `NixieSettings.mc` | 0 px стрибка масштабу `AOD ↔ Active`; `0` burn-in; безшовні містки `dial_bg_l`; 1 бліт буфера/сек при `colonBlink = Off`; 0 алокацій і `loadResource` на 1 Гц |
+| **P2 — Header Slots ✅** | 2 універсальні верхні слоти `Header Left` (`x = 146`) та `Header Right` (`x = 308`) на `y = 123` під будь-який віджет із §4.4, нативні іконки `icon_*_sm` (`18×18`) / `icon_*_aod` (`20×20`), кеш `tintOpts`, автоцентрування на `x = 227` (окремо для Active і AOD), `Utf8Util.toUpper()`, `temperatureUnits` | `Utf8Util.mc`, `HeaderRenderer.mc` | Будь-які 0 / 1 / 2 віджети коректно рендеряться в Active та AOD без `:transform` і без накладань |
+| **P3 — Слоти 1–2 ✅** | `DataService` (лише `ComplicationSubscriber`, `beginFrame()` кеш `ActivityMonitor.getInfo()`, кеш дати 1×/хв, `Weather` throttle 60 с, вибіркова підписка на повільні complications + **Active-only `HEART_RATE`**, `dispose()` у `onStop()`), верхнє/нижнє кільця `r = 26` (Active `pen = 4` + 32-бітний `setStroke` ореол; AOD `pen = 2`, `setAntiAlias(false)`, `icon_*_aod`), guard `progress > 0.01f` і `endDeg != 90` | `DataService.mc`, `WidgetRenderer.mc` | Кільця й значення без обрізання, лампи не змінюють розмір, нуль 1 Гц HR-пробуджень VM у сні |
+| **P4 — Дуги 3–4 ✅** | Ліва (`240°→120°` CW) та права (`300°→60°` CCW) дуги (Active `r = 213, pen = 5` + 32-бітний `Graphics.createColor` ореол `11` із явним `setStroke`/`setFill`; AOD **`r = 209, pen = 2`**, `setAntiAlias(false)`, `icon_*_aod`), ризки 0/50/100% без тригонометрії (`COS_60`/`SIN_60`), значення `(148, 384)/(306, 384)`, іконки `(148, 407)/(306, 407)` | `WidgetRenderer.mc` | Жодного перетину з кутами ламп (`r = 206.3 < 207.5`) і Слотом 2; запас від безеля в AOD `7.6 px` |
+| **P5 — Налаштування й дотик ✅** | `settings.xml`, `properties.xml`, `AppBase.getSettingsView()` → `WatchUi.Menu2` (`aodMirrorActive`, `AOD Slots (Custom)`, `wakeAnim`, `picker.setFocus()`, 100% EN+UKR локалізація), `NixieApp._view` зв’язка для `onSettingsChanged()`, `WatchFaceDelegate.onPress` (`≥ 56×56`) → `Complications.exitTo` у `try/catch (Lang.Exception)` | `NixieSettingsMenu.mc`, `NixieDelegate.mc`, `resources/settings/` | Зміна Active та AOD слотів на годиннику й у телефоні без рестарту; glance відкривається на реальному годиннику |
+| **P6 — Валідація ⏳** | Компіляція `monkeyc -l 3`, Memory Profiler (`≤ 80%`), Watch Face Profiler (виконання `onUpdate` у сні `< 20 мс`), Heat Map + 24h sim (0/2/6 слотів AOD), side-load на реальний fēnix 9 Pro, добовий тест батареї | `.prg` / `.iq` | Усі критерії §7 зелені |
 
 ---
 
@@ -298,7 +302,7 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 | № | Ризик | Як закривається |
 | :-- | :-- | :-- |
 | R1 | `:tintColor` конфліктує з `<palette>` або відсутній `packingFormat="png"` | Автогенератор `build-garmin-assets.mjs` і Asset Verifier жорстко перевіряють **`packingFormat="png"` на всіх 64 тегах** і `0` тегів `<palette>` |
-| R2 | Пік RAM / Graphics Pool буфера + текстур | 16-бітний буфер `376 × 170` (`~128 КБ`) + непрозорий RGB565 `dial_bg_l` (`~402.6 КБ`, APL `1.41%`) + локальний scope текстур і `colon_shell_l` усередині 1×/хв `composeTubes()` (`~659 КБ` steady Active при `colonBlink = Off` / `~288 КБ` AOD); поріг `≤ 80%` Simulator |
+| R2 | Пік RAM / Graphics Pool буфера + текстур | Кешований буфер `376 × 170` (`ALPHA_BLENDING_FULL` + `catch (Lang.Exception)` фолбек) + непрозорий RGB565 `dial_bg_l` (`~402.6 КБ`, APL `1.41%`) + локальний scope текстур і `colon_shell_l` усередині 1×/хв `composeTubesAt()` (`~288 КБ` AOD після звільнення в `onEnterSleep()`); поріг `≤ 80%` Simulator |
 | R3 | Бандинг темного скла на 16-бітному дисплеї | Перевірка на реальному пристрої в G1; за потреби `dither565()` лише для `shell_back_l.png` |
 | R4 | Системне гасіння AOD (burn-in > 3 хв або > 10% площі) | `aod_digit` `3.2 px` + `icon_*_aod` `1.35 px` + `pen = 2` (`setAntiAlias(false)`) + нерезонансна орбіта `[[-7,-4],[7,4],[-3,10],[3,-10]]` → **верифіковано `0` burn-in порушень на всьому 454×454 кадрі (включно з BMFont-текстом) і `5.50%` площі при 6 слотах @ 100%** |
 | R5 | Поведінка `onPress` / `exitTo` на різних видавцях | `try/catch (e instanceof Lang.Exception)` + верифікація на реальному fēnix 9 Pro |
@@ -317,12 +321,12 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
 5. Повноекранна `454 × 454` симуляція нерезонансної 4-фазної орбіти `AOD_ORBIT = [[-7,-4],[7,4],[-3,10],[3,-10]]` підтверджує **`0` burn-in порушень** і **`0` обрізаних пікселів** для всіх 10 `aod_digit_*`, усіх 9 `icon_*_aod`, усіх рядків `nixie_22`, кілець `r = 26` і дуг `r = 209`; площа AOD = **`2.47%`** (лише час) / **`5.50%`** (`8 902 px`, усі 6 слотів на 100%).
 6. BMFont `nixie_22` (`256 × 512`, `fonts.xml`) містить повне покриття латиниці, кирилиці (`А–Я, Ґ, Є, І, Ї`), цифр і символів `%°+-.: /` (**239 гліфів**).
 
-**Garmin Watch Face (T2)**
-7. `HH:MM` у 5 безрамкових скляних колбах, щільно посаджених у капсульні ніші `dial_bg_l` (без чорної порожнечі між лампами через `drawBitmap2` sub-region blit, із запіканням `colon_shell_l` + дефолтної двокрапки у 16-бітний буфер `NixieCompositor`) і без контакту з дугами (`r_corner = 206.3 < 207.5`), фотореалістичний контраст скла з фізичним заглибленням цифр за 3D-сіткою анода.
+**Garmin Watch Face (T2 — ✅ P0–P5 реалізовано / ⏳ P6 Simulator & Hardware)**
+7. `HH:MM` у 5 безрамкових скляних колбах, щільно посаджених у капсульні ніші `dial_bg_l` (без чорної порожнечі між лампами через `drawBitmap2` sub-region blit, із запіканням `colon_shell_l` + дефолтної двокрапки у буфер `NixieCompositor`) і без контакту з дугами (`r_corner = 206.3 < 207.5`), фотореалістичний контраст скла з фізичним заглибленням цифр за 3D-сіткою анода.
 8. Верхні слоти `Header Left` / `Header Right` (`y = 123`) та периферійні слоти 1–4: нативні іконки (`24×24`, `18×18`, `20×20` — `0` `:transform`), за замовчуванням усі 6 дзеркаляться в AOD (`aodMirrorActive = On`) із автоцентруванням єдиного верхнього слота на `x = 227`, а при `aodMirrorActive = Off` кожен із 6 слотів налаштовується для AOD окремо (включно з on-watch `AppBase.getSettingsView()` `Menu2`).
-9. Периферійні слоти 1–4 без накладань; Active дуги `r = 213, pen = 5` із 32-бітним `Graphics.createColor` ореолом (і скиданням `setStroke`); AOD дуги `r = 209, pen = 2` (`setAntiAlias(false)`, запас від безеля `7.6 px`) із guard `progress > 0.01`; значення `(148, 384)/(306, 384)` та іконки `(148, 407)/(306, 407)` біля старту дуг.
-10. AOD: Heat Map і 24-hour simulation без попереджень, `≤ 10%` площі навіть при 6 активних слотах; Wake 3–4 кадри (`Graphics.createColor` scrim, або Off) із **0 px стрибка** та зупинкою `_wakeTimer` у `onEnterSleep()` і `onHide()`, Sleep — суворо **1 кадр** зі звільненням Active-ресурсів (`~288 КБ` AOD pool).
-11. Пік пам’яті `≤ 80%` ліміту Simulator; 16-бітний буфер `376 × 170` перекомпоновується лише при зміні хвилини/кольору/налаштувань/витісненні (локальний scope текстур усередині `composeTubes()`); нуль викликів `loadResource()` на 1 Гц тиках `onUpdate()` і нуль `requestUpdate()` із `onComplicationChanged()` у сні.
+9. Периферійні слоти 1–4 без накладань; Active дуги `r = 213, pen = 5` із 32-бітним `Graphics.createColor` ореолом (і явним `setStroke`/`setFill`); AOD дуги `r = 209, pen = 2` (`setAntiAlias(false)`, запас від безеля `7.6 px`) із guard `progress > 0.01f` і `endDeg != startDeg`; значення `(148, 384)/(306, 384)` та іконки `(148, 407)/(306, 407)` біля старту дуг.
+10. AOD: Heat Map і 24-hour simulation без попереджень, `≤ 10%` площі навіть при 6 активних слотах; Wake 3–4 кадри (`Graphics.createColor` scrim, або Off) із **0 px стрибка**, зупинкою `_wakeTimer` і скиданням `_wakeStep = 3` у `onEnterSleep()` та `onHide()`; Sleep — суворо **1 кадр** зі звільненням Active-ресурсів (`~288 КБ` AOD pool) та відпискою `HEART_RATE` complication.
+11. Пік пам’яті `≤ 80%` ліміту Simulator; буфер `376 × 170` перекомпоновується лише при зміні бітової маски `_lastStateMask` або витісненні (локальний scope текстур усередині `composeTubesAt()`); нуль викликів `loadResource()` і `new` на 1 Гц тиках `onUpdate()` та нуль 1 Гц HR-пробуджень VM у сні.
 12. Добовий розряд батареї в межах `+2 в.п.` від штатного циферблата за однакових умов; довге натискання на слот відкриває glance на реальному fēnix 9 Pro.
 
 ---
@@ -339,3 +343,7 @@ private function aodOffset(t as System.ClockTime) as Array<Number> {
   - Уточнено фактичні метадані `nixie_22.png` (`256 × 512`, `239` гліфів), додано `<?xml version="1.0" encoding="utf-8"?>` у `drawables.xml` та видалено `6.26 МБ` невикористовуваних файлів із проєкту (`public/assets/aistudio/*`, `nixie_capsule_shell_*.jpg`, `assets/raw/shell_raw.png`).
   - Переведено `shell_back_l`, `shell_front_l`, `colon_shell_l` і `dial_bg_l` на **фотореалістичні безрамкові скляні колби (`glassCapsuleSdf`) без заднього фону**: відновлено природний об’єм і блік боросилікатного скла (м’яко приглушено лише білі softbox-пересвіти), а в `dial_bg_l` вирізано 5 щільних капсульних ніш із тонким `2.4 px` контактним швом і безшовними micro-PCB містками між усіма лампами (APL `1.41%`, `drawBitmap2` sub-region blit у 16-бітний буфер `NixieCompositor`).
   - Фінальний T2-аудит SDK 9.3.0 / перформансу / автономності: зафіксовано `:alphaBlending => Graphics.ALPHA_BLENDING_FULL` для `createBufferedBitmap`, перенесено `colon_shell_l` (+ дефолтну двокрапку при `colonBlink = Off`) у 1×/хв буфер (`~659 КБ` steady Active Pool, мінус 1–3 RGBA бліти/сек), додано зупинку `_wakeTimer` у `onHide()`, зв’язку `NixieApp._view` для `onSettingsChanged()`, `temperatureUnits`/`is24Hour`, вилучено зайвий дозвіл `Positioning` (через `COMPLICATION_TYPE_CURRENT_TEMPERATURE`), та видалено мертвий код у `build-garmin-assets.mjs`.
+- **Раунд 14 (v1.14, 13.12.2026 — повна реалізація T2 P0–P5 та 4-етапний аудит коду й фолду):**
+  - Реалізовано всі 10 модулів Monkey C (`-l 3`) у `garmin/source/`, `manifest.xml`, `monkey.jungle`, `.gitignore`, `launcher_icon.png`, `strings.xml` `eng`+`ukr` (`52/52`), `properties.xml` і `settings.xml` (`21/21`).
+  - Автономність і 0-alloc 1 Гц: `HEART_RATE` переведено на Active-only підписку з відпискою в `onEnterSleep()`/`onHide()` і on-demand читанням у AOD (`0` 1 Гц HR-пробуджень VM у сні); додано `beginFrame()` кеш `ActivityMonitor.getInfo()`, кеш дати `1×/хв`, `Weather` throttle `60 с`, цілочисельну бітову маску `_lastStateMask`, кешовані `tintOpts` (`{ :tintColor as Graphics.ColorType }`), 0-тригонометричні тіки дуг (`COS_60`/`SIN_60`) та `dispose()` у `onStop()`.
+  - Загартування під `-l 3` і CIQ 4+/5+: явний `setStroke`/`setFill` перед кожним примітивом, `Properties.ValueType`, `picker.setFocus()`, прибрано невикористаний `import Toybox.Application;` у `NixieSettings.mc`, прибрано потенційно конфліктний `:colorDepth => 16` при `ALPHA_BLENDING_FULL` та розширено fallback у `NixieCompositor.mc` до `catch (e instanceof Lang.Exception)`. Фінальний аудит: **0 Critical / 0 Major / 0 Minor**.

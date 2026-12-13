@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<strings>
+    <string id="AppName">Nixie Pro</string>
+
+    <string id="SetLampColor">Lamp Color</string>
+    <string id="SetWidgetAccent">Widget Accent</string>
+    <string id="SetDialBackdrop">Dial Micro-PCB Backdrop</string>
+    <string id="SetTimeFormat">Time Format</string>
+    <string id="SetLeadingZero">Leading Zero</string>
+    <string id="SetColonBlink">Colon 1Hz Blink (Active)</string>
+    <string id="SetWakeAnim">Wake Glow Animation</string>
+    <string id="SetHeaderLeft">Header Left Slot</string>
+    <string id="SetHeaderRight">Header Right Slot</string>
+    <string id="SetDateFormat">Date Format</string>
+    <string id="SetSlot1">Slot 1 (Top Ring)</string>
+    <string id="SetSlot2">Slot 2 (Bottom Ring)</string>
+    <string id="SetSlot3">Slot 3 (Left Arc)</string>
+    <string id="SetSlot4">Slot 4 (Right Arc)</string>
+    <string id="SetAodMirror">AOD Mirrors Active Slots</string>
+    <string id="SetAodHeaderLeft">AOD Header Left</string>
+    <string id="SetAodHeaderRight">AOD Header Right</string>
+    <string id="SetAodSlot1">AOD Slot 1 (Top Ring)</string>
+    <string id="SetAodSlot2">AOD Slot 2 (Bottom Ring)</string>
+    <string id="SetAodSlot3">AOD Slot 3 (Left Arc)</string>
+    <string id="SetAodSlot4">AOD Slot 4 (Right Arc)</string>
+
+    <string id="ColorAmber">Classic Nixie Amber</string>
+    <string id="ColorCrimson">Crimson Red</string>
+    <string id="ColorEmerald">VFD Emerald</string>
+    <string id="ColorCyan">Ice Cyan</string>
+    <string id="ColorViolet">Neon Violet</string>
+    <string id="ColorTungsten">Tungsten White</string>
+
+    <string id="AccentLamp">Match Lamp Bright</string>
+    <string id="AccentSilver">Titanium Silver</string>
+
+    <string id="TimeSystem">System</string>
+    <string id="Time12h">12-Hour</string>
+    <string id="Time24h">24-Hour</string>
+
+    <string id="DateDowDay">THU 19</string>
+    <string id="DateDayMon">19 DEC</string>
+    <string id="DateMonDay">DEC 19</string>
+
+    <string id="MetricOff">Off</string>
+    <string id="MetricSteps">Steps</string>
+    <string id="MetricBattery">Watch Battery</string>
+    <string id="MetricBodyBattery">Body Battery</string>
+    <string id="MetricFloors">Floors</string>
+    <string id="MetricActiveMin">Active Minutes</string>
+    <string id="MetricStress">Stress</string>
+    <string id="MetricHeart">Heart Rate</string>
+    <string id="MetricTemp">Weather / Temp</string>
+    <string id="MetricDate">Date</string>
+
+    <string id="OptOn">On</string>
+    <string id="OptOff">Off</string>
+    <string id="MenuAodSlots">AOD Slots (Custom)</string>
+    <string id="MenuAodSlotsTitle">AOD Slots</string>
+    <string id="SubMirroringActive">Mirroring Active</string>
+    <string id="SubCustom">Custom</string>
+</strings>

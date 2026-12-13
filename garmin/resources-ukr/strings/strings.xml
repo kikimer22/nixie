@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<strings>
+    <string id="AppName">Nixie Pro</string>
+
+    <string id="SetLampColor">Колір ламп</string>
+    <string id="SetWidgetAccent">Акцент віджетів</string>
+    <string id="SetDialBackdrop">Мікро-PCB підкладка</string>
+    <string id="SetTimeFormat">Формат часу</string>
+    <string id="SetLeadingZero">Ведучий нуль</string>
+    <string id="SetColonBlink">Блимання двокрапки 1 Гц</string>
+    <string id="SetWakeAnim">Анімація пробудження</string>
+    <string id="SetHeaderLeft">Верхній слот зліва</string>
+    <string id="SetHeaderRight">Верхній слот справа</string>
+    <string id="SetDateFormat">Формат дати</string>
+    <string id="SetSlot1">Слот 1 (верхнє кільце)</string>
+    <string id="SetSlot2">Слот 2 (нижнє кільце)</string>
+    <string id="SetSlot3">Слот 3 (ліва дуга)</string>
+    <string id="SetSlot4">Слот 4 (права дуга)</string>
+    <string id="SetAodMirror">AOD дзеркалить слоти</string>
+    <string id="SetAodHeaderLeft">AOD верхній зліва</string>
+    <string id="SetAodHeaderRight">AOD верхній справа</string>
+    <string id="SetAodSlot1">AOD слот 1 (верхнє кільце)</string>
+    <string id="SetAodSlot2">AOD слот 2 (нижнє кільце)</string>
+    <string id="SetAodSlot3">AOD слот 3 (ліва дуга)</string>
+    <string id="SetAodSlot4">AOD слот 4 (права дуга)</string>
+
+    <string id="ColorAmber">Класичний бурштин</string>
+    <string id="ColorCrimson">Карміновий червоний</string>
+    <string id="ColorEmerald">Смарагд VFD</string>
+    <string id="ColorCyan">Крижаний ціан</string>
+    <string id="ColorViolet">Неоновий фіолет</string>
+    <string id="ColorTungsten">Теплий вольфрам</string>
+
+    <string id="AccentLamp">У тон ламп</string>
+    <string id="AccentSilver">Титанове срібло</string>
+
+    <string id="TimeSystem">Системний</string>
+    <string id="Time12h">12-годинний</string>
+    <string id="Time24h">24-годинний</string>
+
+    <string id="DateDowDay">ЧТ 19</string>
+    <string id="DateDayMon">19 ГРУ</string>
+    <string id="DateMonDay">ГРУ 19</string>
+
+    <string id="MetricOff">Вимк.</string>
+    <string id="MetricSteps">Кроки</string>
+    <string id="MetricBattery">Батарея</string>
+    <string id="MetricBodyBattery">Body Battery</string>
+    <string id="MetricFloors">Поверхи</string>
+    <string id="MetricActiveMin">Активні хв</string>
+    <string id="MetricStress">Стрес</string>
+    <string id="MetricHeart">Пульс</string>
+    <string id="MetricTemp">Погода / Темп.</string>
+    <string id="MetricDate">Дата</string>
+
+    <string id="OptOn">Увімк.</string>
+    <string id="OptOff">Вимк.</string>
+    <string id="MenuAodSlots">Слоти AOD (власні)</string>
+    <string id="MenuAodSlotsTitle">Слоти AOD</string>
+    <string id="SubMirroringActive">Дзеркало Active</string>
+    <string id="SubCustom">Власні</string>
+</strings>
