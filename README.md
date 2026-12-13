@@ -56,9 +56,31 @@ bash garmin/build.sh
 
 Відкрийте конфігурацію запуску **Garmin Build (fenix9pro47mm)** та натисніть Run. Вона описана у `.run/Garmin Build.run.xml` і запускає `garmin/build.sh`. Щоб змінити пристрій або шляхи SDK/ключа, відредагуйте змінні конфігурації чи передайте відповідні змінні середовища зі списку вище.
 
-### Симулятор і встановлення на годинник
+### Запустити Connect IQ Simulator на macOS
 
-Збірка `.prg` сама по собі не запускає Simulator і не встановлює застосунок на годинник. Відкрийте Connect IQ Simulator із встановленого SDK, завантажте зібраний `garmin/bin/NixiePro.prg` та вручну перевірте Active/AOD, пам’ять, час оновлення й налаштування. Для встановлення на пристрій скопіюйте `.prg` у `GARMIN/APPS/` через сумісний із вашим комп’ютером MTP-засіб, після чого виберіть Nixie Pro у меню циферблатів.
+Збірка для годинника (`fenix9pro47mm`) і збірка для Simulator (`fenix9pro47mm_sim`) — це різні цілі. Щоб зібрати саме simulator-варіант, відкрити Simulator і передати йому Nixie Pro, виконайте з кореня проєкту:
+
+```bash
+bash garmin/run-simulator.sh
+```
+
+Скрипт компілює `garmin/bin/NixiePro-simulator.prg` з `-l 3` для профілю `${CONNECTIQ_DEVICE}_sim`, відкриває Connect IQ Simulator через SDK і запускає `.prg` через `monkeydo` для базового пристрою. За замовчуванням це `fenix9pro47mm`; змінна `CONNECTIQ_DEVICE` дозволяє вибрати іншу модель із `garmin/manifest.xml`. SDK і developer key можна перевизначити через `CONNECTIQ_SDK`, `CONNECTIQ_SDK_ROOT` та `CONNECTIQ_DEVELOPER_KEY`, як у команді збірки вище.
+
+Залиште вікно Simulator відкритим і видимим, поки працює `monkeydo`; його консоль може залишатися зайнятою, поки циферблат запущений. У меню Simulator вимкніть **Settings → Always-On Display (Low Power Mode)**, щоб побачити Active-циферблат; увімкніть цей режим лише для перевірки AOD. Фон циферблата навмисно відсутній у AOD.
+
+Якщо циферблат не з’явився у вікні й Simulator не відповідає, не завершуйте `monkeydo` примусово та не запускайте його повторно поверх того самого Simulator: SDK 9.3.0 для macOS має відому проблему зависання після перерваного сеансу. Закрийте Simulator через **File → Quit**, зачекайте кілька секунд, запустіть знову та повторіть команду; тримайте його вікно видимим, щоб уникнути уповільнення через App Nap. Якщо циферблат уже видно, відсутність виводу в консолі сама по собі не означає помилку. Додаткова необов’язкова системна обхідна настройка App Nap:
+
+```bash
+defaults write com.garmin.connectiq.simulator NSAppSleepDisabled -bool YES
+```
+
+Після зміни цієї настройки перезапустіть Simulator. Якщо фон або слоти все одно відсутні в Active, відкрийте **File → Edit Persistent Storage → Edit Application.Properties data** і перевірте `showDialBackdrop=true`, `slot1=1`, `slot2=2`, `slot3=3`, `slot4=6`; старі збережені налаштування можуть відрізнятися від дефолтів у коді.
+
+Опис підтвердженої проблеми SDK: [Garmin Connect IQ SDK 9.3.0 Simulator stall на macOS](https://forums.garmin.com/developer/connect-iq/i/bug-reports/monkeydo--t-gets-no-output-after-an-interrupted-test-run-and-the-simulator-can-stall-for-good-sdk-9-3-0-macos).
+
+### Встановити на годинник
+
+Для фізичного пристрою використовуйте звичайну збірку `bash garmin/build.sh` — вона створює `garmin/bin/NixiePro.prg` для `fenix9pro47mm`, а не simulator-варіант. Скопіюйте цей файл у `GARMIN/APPS/` через сумісний із вашим комп’ютером MTP-засіб, після чого виберіть Nixie Pro у меню циферблатів.
 
 У `garmin/manifest.xml` зараз заявлені `fenix9pro47mm`, `fenix9pro51mm`, `fenix8pro47mm` і `fenix847mm`. Перед збіркою для іншої моделі додайте її до `<iq:products>` і переконайтеся, що потрібний профіль встановлений у SDK.
 
@@ -93,6 +115,7 @@ node scripts/build-garmin-assets.mjs
 | --- | --- |
 | Реєстрація застосунку та підтримувані моделі | `garmin/manifest.xml` |
 | Шляхи ресурсів і рівень перевірки типів | `garmin/monkey.jungle` |
+| Збірка для годинника та запуск Simulator | `garmin/build.sh`, `garmin/run-simulator.sh` |
 | Життєвий цикл застосунку та дані годинника | `garmin/source/NixieApp.mc`, `garmin/source/NixieDelegate.mc`, `garmin/source/DataService.mc` |
 | Малювання циферблата й композиція ламп | `garmin/source/NixieView.mc`, `garmin/source/NixieCompositor.mc` |
 | Заголовок і периферійні віджети | `garmin/source/HeaderRenderer.mc`, `garmin/source/WidgetRenderer.mc` |
