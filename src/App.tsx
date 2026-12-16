@@ -79,7 +79,7 @@ export function App() {
     top: { enabled: true, metric: 'steps', value: '6420', progress: 0.72 },
     bottom: { enabled: true, metric: 'battery', value: '85%', progress: 0.85 },
     left: { enabled: true, metric: 'body_battery', value: '80', progress: 0.80 },
-    right: { enabled: true, metric: 'stress', value: '32', progress: 0.65 },
+    right: { enabled: true, metric: 'stress', value: '32', progress: 0.32 },
   });
 
   // By default AOD mirrors ALL Active slots; toggling off unlocks independent AOD configuration per slot
@@ -90,7 +90,7 @@ export function App() {
     top: { enabled: true, metric: 'steps', value: '6420', progress: 0.72 },
     bottom: { enabled: true, metric: 'battery', value: '85%', progress: 0.85 },
     left: { enabled: true, metric: 'body_battery', value: '80', progress: 0.80 },
-    right: { enabled: true, metric: 'stress', value: '32', progress: 0.65 },
+    right: { enabled: true, metric: 'stress', value: '32', progress: 0.32 },
   });
   const [slotEditorTarget, setSlotEditorTarget] = useState<'active' | 'aod'>('active');
 

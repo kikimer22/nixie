@@ -59,6 +59,7 @@ class NixieSettings {
     public var aodColorOpaqueArgb as Number = 0xFF4D1A00;
 
     public var lampTintOpts as { :tintColor as Graphics.ColorType };
+    public var widgetIconTintOpts as { :tintColor as Graphics.ColorType };
     public var digitTintOpts as { :tintColor as Graphics.ColorType };
     public var wireTintOpts as { :tintColor as Graphics.ColorType };
     public var aodTintOpts as { :tintColor as Graphics.ColorType };
@@ -68,6 +69,7 @@ class NixieSettings {
 
     public function initialize() {
         lampTintOpts = { :tintColor => lampColorHex };
+        widgetIconTintOpts = { :tintColor => lampColorHex };
         digitTintOpts = { :tintColor => digitTintHex };
         wireTintOpts = { :tintColor => wireTintHex };
         aodTintOpts = { :tintColor => aodColorHex };
@@ -151,15 +153,17 @@ class NixieSettings {
         wireTintHex = mixColor(lampColorHex, 0xFFAA44, 0.35f);
         digitTintHex = mixColor(lampColorHex, 0xFFE08A, 0.56f);
         headerTextHex = mixColor(lampColorHex, 0xFFF0D2, 0.32f);
+        var accentBase = (widgetAccent == 1) ? 0xB0B6BE : lampColorHex;
         widgetAccentHex = (widgetAccent == 1) ? 0xB0B6BE : mixColor(lampColorHex, 0xFFFFFF, 0.28f);
         widgetAccentOpaqueArgb = makeAlphaColor(widgetAccentHex, 255);
-        widgetTrackHex = mixColor(lampColorHex, 0x000000, 0.84f);
+        widgetTrackHex = mixColor(accentBase, 0x000000, 0.84f);
         widgetTrackOpaqueArgb = makeAlphaColor(widgetTrackHex, 255);
-        widgetHaloArgb = makeAlphaColor(lampColorHex, 64);
+        widgetHaloArgb = makeAlphaColor(accentBase, 64);
         aodColorHex = mixColor(lampColorHex, 0x000000, 0.70f);
         aodColorOpaqueArgb = makeAlphaColor(aodColorHex, 255);
 
         lampTintOpts = { :tintColor => lampColorHex };
+        widgetIconTintOpts = { :tintColor => accentBase };
         digitTintOpts = { :tintColor => digitTintHex };
         wireTintOpts = { :tintColor => wireTintHex };
         aodTintOpts = { :tintColor => aodColorHex };
@@ -271,11 +275,21 @@ class NixieSettings {
     private function readNumber(key as String, defVal as Number, minVal as Number, maxVal as Number) as Number {
         try {
             var raw = Properties.getValue(key);
+            var n = null;
             if (raw instanceof Lang.Number) {
-                var n = raw as Number;
-                if (n < minVal) { return minVal; }
-                if (n > maxVal) { return maxVal; }
-                return n;
+                n = raw as Number;
+            } else if (raw instanceof Lang.String) {
+                n = (raw as String).toNumber();
+            } else if (raw instanceof Lang.Float) {
+                n = (raw as Float).toNumber();
+            } else if (raw instanceof Lang.Long) {
+                n = (raw as Long).toNumber();
+            }
+            if (n instanceof Lang.Number) {
+                var num = n as Number;
+                if (num < minVal) { return minVal; }
+                if (num > maxVal) { return maxVal; }
+                return num;
             }
         } catch (e instanceof Lang.Exception) {
         }

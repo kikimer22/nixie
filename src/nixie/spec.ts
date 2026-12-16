@@ -27,7 +27,7 @@ export const SPEC_VERSION = '1.14';
 // Authentic physical cathode stack order: front (closest to glass) -> back (deepest)
 export const IN18_STACK_FRONT_TO_BACK = [3, 8, 9, 4, 0, 5, 7, 2, 6, 1] as const;
 
-// Canonical v1.14 Garmin-audited borderless IN-18 glass capsules (88x170), tight 5-capsule opaque 34% dial_bg_l, unified wire_stack_l, zero-transform icons
+// Canonical v1.14 Garmin-audited borderless IN-18 glass capsules (88x170), tight 5-capsule opaque RGB565 sapphire-sheen dial_bg_l, unified wire_stack_l, zero-transform icons
 export const INSET_X = 0.201;
 export const INSET_Y = 0.112;
 export const STROKE_RATIO = 0.050;
@@ -135,7 +135,7 @@ export const WIDGET_METRICS: WidgetMetricOption[] = [
   { id: 'floors', label: 'Floors', defaultValue: '12', defaultProgress: 0.60, arcCompatible: true },
   { id: 'active_min', label: 'Active Min', defaultValue: '48', defaultProgress: 0.75, arcCompatible: true },
   { id: 'heart', label: 'Heart Rate', defaultValue: '68', defaultProgress: 0.55, arcCompatible: false },
-  { id: 'temp', label: 'Weather', defaultValue: '19°', defaultProgress: 0.50, arcCompatible: false },
+  { id: 'temp', label: 'Weather', defaultValue: '19°C', defaultProgress: 0.50, arcCompatible: false },
   { id: 'date', label: 'Date', defaultValue: 'THU 19', defaultProgress: 0.50, arcCompatible: false },
 ];
 

@@ -1,7 +1,7 @@
 # План розробки Garmin Watch Face (T2) — Nixie Pro
 
 **Версія:** 1.13 (синхронізовано з єдиною повною спекою `nixie-pro-spec.md` **v1.14**) · **Дата:** 13 грудня 2026\
-**Передумова (T1):** ✅ **Виконано** — усі 64 верифіковані PNG-бітмапи (`190.8 КБ`, `packingFormat="png"`, без `<palette>`), `drawables.xml` (`<?xml ...?>`) та BMFont `nixie_22` (`256 × 512`, `239` гліфів, `fonts.xml`) готові в `garmin/resources/`.  
+**Передумова (T1):** ✅ **Виконано** — усі 64 верифіковані PNG-бітмапи (`255.8 КБ`, `packingFormat="png"`, без `<palette>`), `drawables.xml` (`<?xml ...?>`) та BMFont `nixie_22` (`256 × 512`, `239` гліфів, `fonts.xml`) готові в `garmin/resources/`.  
 **Статус T2:** ✅ **P0–P5 реалізовано та загартовано в `garmin/`** (`manifest.xml`, `monkey.jungle`, `.gitignore`, `launcher_icon.png`, `strings.xml` `eng`+`ukr` 52/52, `properties.xml`, `settings.xml` + 10 модулів Monkey C `-l 3` у `garmin/source/`; 0-alloc 1 Гц рендер, Sleep без 1 Гц HR-пробуджень VM, фінальний аудит — **0 Critical / 0 Major / 0 Minor**) · ⏳ **P6** (компіляція `monkeyc`, Simulator Heat Map / Memory Profiler та side-load на fēnix 9 Pro у Connect IQ SDK 9.3.0).
 
 Повний опис вимог, коду `NixieCompositor`, burn-in орбіти, налаштувань та критеріїв приймання див. у `nixie-pro-spec.md` (v1.14).
@@ -12,7 +12,7 @@
 | :--- | :--- |
 | Ресурси `drawables.xml` | **64 PNG** із `packingFormat="png"`, **0 `<palette>`**, **0 `:transform`**, **0 `:alpha`**; жодного `WatchUi.loadResource()` на 1 Гц тиках `onUpdate()` |
 | Graphics Pool бюджет | Сталий **Active `~659 КБ`** при дефолтному `colonBlink = Off` (`~678 КБ` при `On`; `digit/glow/shell/colon_shell/wire_stack` живуть локально лише під час 1×/хв `composeTubes()`, пік `~1 163 КБ`); **AOD `~288 КБ`** після звільнення в `onEnterSleep()` |
-| Підкладка Active | `dial_bg_l` (`454 × 454`, **непрозорий 3-ch RGB565 `~402.6 КБ`**, stealth RGB565-крива `visMean = 9.7`, `maxRGB = 36`, 5 щільних капсульних ніш із безшовними micro-PCB містками; звільняється в `onEnterSleep()`) |
+| Підкладка Active | `dial_bg_l` (`454 × 454`, **непрозорий 3-ch RGB565 `~402.6 КБ`**, запечений дифузний сапфіровий відблиск `(22%, 12%)` із `4×4` Bayer RGB565 дизерингом, `meanLuma = 7.52`, `maxRGB = 49`, `0` runtime overdraw, 5 щільних капсульних ніш; звільняється в `onEnterSleep()`) |
 | Труба `L` / Стек дротів | **`88 × 170`** (фотореалістична безрамкова `shell_back_l` без фону за склом + **1× `wire_stack_l`** pre-baked `~18.8% α` + `glow_D_l` + `digit_D_l` + `shell_front_l` із 3D-сіткою анода) |
 | Колба двокрапки | `colon_shell_l` (`18 × 170`) запікається в 1×/хв буфер на локальному `(179, 0)`; при `colonBlink = Off` (дефолт) туди ж запікаються `glow_colon_l` + `colon_l` (`0` додаткових блітів/сек); при `On` блимання 1 Гц через нативний high-power тик (без `Timer`) |
 | Вікно цифри / стеку / AOD | **`72 × 130`** зі зміщенням **`(8, 20)`** |

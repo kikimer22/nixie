@@ -38,7 +38,7 @@ const SingleLayerCanvas: React.FC<{
     if (layer === 'aod') {
       const sp = bundle.garmin[`aod_digit_${digit}`];
       if (!sp) return;
-      const aodRgb = mixRgb([0, 0, 0], lamp, 0.35);
+      const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
       const tmp = document.createElement('canvas');
       tmp.width = sp.naturalWidth;
       tmp.height = sp.naturalHeight;
@@ -121,7 +121,7 @@ const TintedIconCanvas: React.FC<{
 
 export const LayerInspector: React.FC<LayerInspectorProps> = ({ bundle, lampHex }) => {
   const [digit, setDigit] = useState<number>(8);
-  const [sampleText, setSampleText] = useState<string>('ПТ 18 · 85% · 19°C · FRI');
+  const [sampleText, setSampleText] = useState<string>('ПТ 18 / 85% / 19°C / FRI');
   const bmCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {

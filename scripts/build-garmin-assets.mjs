@@ -799,7 +799,19 @@ async function buildDialBackdropWithFiveRectWindows() {
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  // Calibrated single-pass AMOLED tone curve for opaque RGB565 (survives 5/6/5-bit quantization cleanly with visible micro-PCB traces while staying dark & low-APL!)
+  // 4x4 Bayer ordered dither matrix calibrated for 16-bit RGB565 (prevents banding & green cast on low-luminance sapphire gradient)
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+  ];
+  const sheenCx = S * 0.22;
+  const sheenCy = S * 0.12;
+  const sheenRx = S * 0.68;
+  const sheenRy = S * 0.58;
+
+  // Calibrated single-pass AMOLED tone curve for opaque RGB565 (survives 5/6/5-bit quantization cleanly with visible micro-PCB traces & diffuse sapphire sheen while staying dark & low-APL)
   const outRgb = Buffer.alloc(S * S * 3);
 
   for (let y = 0; y < S; y++) {
@@ -849,6 +861,14 @@ async function buildDialBackdropWithFiveRectWindows() {
       let g = lift(data[idx * 4 + 1]) * gain * 0.99;
       let b = lift(data[idx * 4 + 2]) * gain * 1.05;
 
+      // Pre-baked diffuse cool-blue top-left sapphire sheen (at 22% 12%, zero runtime overdraw, RGB565-safe)
+      const sDist = Math.hypot((x - sheenCx) / sheenRx, (y - sheenCy) / sheenRy);
+      const sapphireRadial = Math.pow(Math.max(0, 1 - sDist), 1.85);
+      const sapphireLift = (sapphireRadial * 16.5 + 1.6) * edgeFade * pocketAo;
+      r += sapphireLift * 0.78;
+      g += sapphireLift * 0.90;
+      b += sapphireLift * 1.08;
+
       // Subtle micro-machined seating rim catchlight right on the dial pocket edge
       if (minCapD < 2.4) {
         const rimT = Math.exp(-(((minCapD - 0.95) / 0.55) ** 2));
@@ -858,9 +878,15 @@ async function buildDialBackdropWithFiveRectWindows() {
         b += catchLight * 1.06;
       }
 
-      outRgb[idx * 3] = Math.max(0, Math.min(56, Math.round(r)));
-      outRgb[idx * 3 + 1] = Math.max(0, Math.min(56, Math.round(g)));
-      outRgb[idx * 3 + 2] = Math.max(0, Math.min(56, Math.round(b)));
+      const bayer = (BAYER4[y & 3][x & 3] + 0.5) / 16 - 0.5;
+      const dithScale = smoothstep(1.5, 10.0, Math.max(r, g, b));
+      r += bayer * 7.5 * dithScale;
+      g += bayer * 3.8 * dithScale;
+      b += bayer * 7.5 * dithScale;
+
+      outRgb[idx * 3] = Math.max(0, Math.min(62, Math.round(r)));
+      outRgb[idx * 3 + 1] = Math.max(0, Math.min(62, Math.round(g)));
+      outRgb[idx * 3 + 2] = Math.max(0, Math.min(64, Math.round(b)));
     }
   }
 
@@ -871,7 +897,7 @@ async function buildDialBackdropWithFiveRectWindows() {
   for (const dir of OUT_DIRS) {
     fs.writeFileSync(path.join(dir, 'dial_bg_l.png'), dialPng);
   }
-  console.log('Built RGB565-calibrated tight capsule-fitted opaque dial_bg_l.png (454x454 RGB)');
+  console.log('Built RGB565-dithered sapphire-sheen opaque dial_bg_l.png (454x454 RGB)');
 }
 
 async function buildContainedDaliborFarnyDigitsAndColons() {

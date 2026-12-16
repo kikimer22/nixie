@@ -366,12 +366,13 @@ class DataService {
             }
             tempC = _cachedWeatherTempC;
         }
+        var unit = isStatuteTemp ? "°F" : "°C";
         if (tempC != null) {
             var display = isStatuteTemp ? ((tempC * 9.0f / 5.0f) + 32.0f) : tempC;
             var rounded = (display >= 0.0f) ? (display + 0.5f).toNumber() : (display - 0.5f).toNumber();
-            _snapshot.set(rounded.toString() + "°", 0.0f, false);
+            _snapshot.set(rounded.toString() + unit, 0.0f, false);
         } else {
-            _snapshot.set("--°", 0.0f, false);
+            _snapshot.set("--" + unit, 0.0f, false);
         }
         return _snapshot;
     }

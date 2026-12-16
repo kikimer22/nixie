@@ -40,16 +40,19 @@
 
 ## Виправлено в коді
 
+- **Аудит Round 19 (чистий раунд `0 / 0 / 0`):** розведено вертикальні зони дотику `HeaderRenderer.mc` (`y = 105..141`) та `Slot 1` у `WidgetRenderer.mc` (`y = 14..102`) із чистим проміжком `3 px` без перехоплення тапів; узгоджено початковий прогрес Stress у вебстудії (`0.32`), дефолт Weather (`19°C`), опис `Spec v1.14` в `index.html`/`metadata.json` і всі метрики в `nixie-pro-spec.md`.
+- **Аудит Round 18 (Garmin + Web Studio паритет):** у `NixieSettings.mc` додано стійкий парсинг `Lang.String`/`Float`/`Long` у `readNumber()` для Garmin Connect Mobile та узгоджено `widgetAccent = Titanium Silver` (трек, ореол і `widgetIconTintOpts` у сріблястому тоні); у `WidgetRenderer.mc` вирівняно Active-торці `drawCap()` по цілому `endDeg.toFloat()`; у `DataService.mc` додано одиниці `°C`/`°F` для температури; у вебстудії оновлено `ASSET_REV = 'v17sapphiredial'`, узгоджено відсутність кілець прогресу для non-progress метрик (`heart`/`temp`/`date`) в Active/AOD, 30% AOD у `LayerInspector`, видалено відсутній гліф `·` у тестері BMFont та додано автоматичну RGB565-перевірку сапфірового відтінку в `verifier.ts`.
+- **Прибрано 12-прохідний runtime-фільтр `drawSapphireLightFilter()` із `NixieView.mc` (`6.85×` овердроу щосекунди + зелене квантування RGB565 `[0, 4, 0]`):** дифузний прохолодний сапфіровий відблиск (`(22%, 12%)`) запечено безпосередньо в `dial_bg_l.png` (`scripts/build-garmin-assets.mjs`) із `4×4` Bayer RGB565 дизерингом (`topLeft565 = [23.3, 25.7, 30.0]`, `meanLuma = 7.52`, `maxRGB = [42, 43, 49]`, `0` додаткового CPU/овердроу на 1 Гц і Wake; поважає `showDialBackdrop = Off`).
 - **Інвертована яскравість AOD у Garmin (`70%` замість `30%`):** у `garmin/source/NixieSettings.mc` виправлено коефіцієнт `mixColor(lampColorHex, 0x000000, 0.70f)` і дефолт `0x4D1A00` / `0xFF4D1A00` (повний паритет із вебпрев’ю та оптимальна автономність AMOLED).
-- **Мікро-перетин BMFont `nixie_22` за 4 фази AOD:** `AOD_ORBIT` у `NixieView.mc` та `src/nixie/spec.ts` оновлено до `[0, 0]`-заякореної орбіти `[[0, 0], [5, 7], [-2, -8], [-8, 3]]` — математично `0` burn-in порушень навіть для довгих рядків (`WED 07 OCT`, `8520`) і `0` обрізаних пікселів (запас безеля `4.40 px`).
+- **Мікро-перетин BMFont `nixie_22` за 4 фази AOD:** `AOD_ORBIT` у `NixieView.mc` та `src/nixie/spec.ts` оновлено до `[0, 0]`-заякореної орбіти `[[0, 0], [5, 7], [-2, -8], [-8, 3]]` — математично `0` burn-in порушень на всьому `454 × 454` 6-слотовому кадрі (з точним `lineHeight = 28` для `nixie_22`) і `0` обрізаних пікселів (запас безеля `4.40 px`).
 - **Мікро-зазор торців дуг/кілець в AOD:** `drawRadialCap()` у `garmin/source/WidgetRenderer.mc` отримує точний цілий `endDeg.toFloat()`, що збігається з `dc.drawArc()`.
 - **Недеструктивна міграція `migrateWidgetDefaults()`:** обмежена виключно v0-інсталяціями без налаштованих слотів; не скидає вимкнені користувачем `showDialBackdrop` / `leadingZero`.
-- **Порожнистий контур AOD, `0 px` стрибка та stealth RGB565 фон:** `aod_digit_0..9` (`1.3 px` стінка), порожнисті двокрапка/кільця/дуги, `_sleepStartMin` у `NixieView.onEnterSleep()`, видима stealth-підкладка `dial_bg_l.png` (`visMean = 9.7`, `maxRGB = 36`).
+- **Порожнистий контур AOD, `0 px` стрибка та stealth RGB565 фон:** `aod_digit_0..9` (`1.3 px` стінка), порожнисті двокрапка/кільця/дуги, `_sleepStartMin` у `NixieView.onEnterSleep()`, видима micro-PCB підкладка `dial_bg_l.png` із запеченим сапфіровим відблиском.
 - **Автопошук SDK у скриптах і гігієна репозиторію:** `garmin/build.sh` і `garmin/run-simulator.sh` автоматично знаходять найновіший `connectiq-sdk-mac-*` замість хардкоду `9.3.0`; додано кореневий `.gitignore` та прибрано тимчасові скріншоти `.playwright-cli/`.
-- **Синхронізація документації:** `nixie-pro-spec.md`, `nixie-pro-t1-plan.md`, `nixie-pro-t2-plan.md` та `nixie-pro-problems.md` повністю синхронізовано з актуальним кодом (Round 16).
+- **Синхронізація документації:** `nixie-pro-spec.md`, `nixie-pro-t1-plan.md`, `nixie-pro-t2-plan.md` та `nixie-pro-problems.md` повністю синхронізовано з актуальним кодом (Round 19).
 - **Несумісні оголошення локальних типів у збірці SDK 9.3.0:** оновлено в `garmin/source/DataService.mc` і `garmin/source/NixieSettingsMenu.mc`.
 
 ## Статус збірки
 
-- `bash garmin/build.sh` і simulator-збірка `fenix9pro47mm_sim` потребують перезбірки локально на macOS із Connect IQ SDK після правок Round 16 (у цьому контейнері SDK `monkeyc` відсутній).
+- `bash garmin/build.sh` і simulator-збірка `fenix9pro47mm_sim` потребують перезбірки локально на macOS із Connect IQ SDK після правок Round 19 (у цьому контейнері SDK `monkeyc` відсутній).
 - Перевірка в Simulator і на фізичному fēnix 9 Pro залишається відкритою у розділі P6.

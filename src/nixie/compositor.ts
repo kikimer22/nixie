@@ -22,10 +22,15 @@ import {
   SIDE_SLOT_RIGHT_X,
   SIDE_SLOT_VALUE_Y,
   TUBE_L,
+  WIDGET_METRICS,
   hexToRgb,
   mixRgb,
   rgbCss,
 } from './spec';
+
+const PROGRESS_METRICS = new Set<IconName>(
+  WIDGET_METRICS.filter((m) => m.arcCompatible).map((m) => m.id)
+);
 
 export type WatchPowerMode = 'active' | 'aod';
 export type AodShiftMode = 'none' | 'p0' | 'p1' | 'p2' | 'p3';
@@ -364,22 +369,24 @@ function drawGarminWidgets(
 
   for (const { slot, ry, vy } of ringSlots) {
     if (!slot.enabled) continue;
-    const prog = Math.max(0, Math.min(1, slot.progress));
+    if (PROGRESS_METRICS.has(slot.metric)) {
+      const prog = Math.max(0, Math.min(1, slot.progress));
 
-    ctx.save();
-    ctx.strokeStyle = rgbCss(trackRgb, 1);
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(cx, ry, 26, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = rgbCss(trackRgb, 1);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, ry, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
-    if (prog > 0.01) {
-      if (useGarminApproxGlow) {
-        drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 10, rgbCss(haloRgb, 1));
-        drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 4, rgbCss(coreRgb, 1));
-      } else if (actCtx) {
-        drawArcWithCaps(actCtx, cx, ry, 26, -90, -90 + 360 * prog, 4, '#ffffff');
+      if (prog > 0.01) {
+        if (useGarminApproxGlow) {
+          drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 10, rgbCss(haloRgb, 1));
+          drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 4, rgbCss(coreRgb, 1));
+        } else if (actCtx) {
+          drawArcWithCaps(actCtx, cx, ry, 26, -90, -90 + 360 * prog, 4, '#ffffff');
+        }
       }
     }
 
@@ -574,7 +581,6 @@ function drawGarminAodWidgets(
   const cx = baseCx + ox;
   const cy = baseCy + oy;
   const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
-  const aodTickRgb = mixRgb([0, 0, 0], lamp, 0.22);
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -587,19 +593,21 @@ function drawGarminAodWidgets(
 
   for (const { slot, ry, vy } of ringSlots) {
     if (!slot.enabled) continue;
-    const prog = Math.max(0, Math.min(1, slot.progress));
-    if (prog > 0.01) {
-      drawHollowArcContour(
-        ctx,
-        cx,
-        ry,
-        24,
-        28,
-        -90,
-        -90 + 360 * prog,
-        rgbCss(aodRgb, 1),
-        prog >= 0.995
-      );
+    if (PROGRESS_METRICS.has(slot.metric)) {
+      const prog = Math.max(0, Math.min(1, slot.progress));
+      if (prog > 0.01) {
+        drawHollowArcContour(
+          ctx,
+          cx,
+          ry,
+          24,
+          28,
+          -90,
+          -90 + 360 * prog,
+          rgbCss(aodRgb, 1),
+          prog >= 0.995
+        );
+      }
     }
     const ic = getGarminAodIcon(bundle, slot.metric);
     if (ic) {
@@ -620,7 +628,7 @@ function drawGarminAodWidgets(
     for (const deg of [120, 180, 240]) {
       const rad = (deg * Math.PI) / 180;
       ctx.save();
-      ctx.strokeStyle = rgbCss(aodTickRgb, 1);
+      ctx.strokeStyle = rgbCss(aodRgb, 1);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(cx + (arcR - 4) * Math.cos(rad), cy + (arcR - 4) * Math.sin(rad));
@@ -657,7 +665,7 @@ function drawGarminAodWidgets(
     for (const deg of [-60, 0, 60]) {
       const rad = (deg * Math.PI) / 180;
       ctx.save();
-      ctx.strokeStyle = rgbCss(aodTickRgb, 1);
+      ctx.strokeStyle = rgbCss(aodRgb, 1);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(cx + (arcR - 4) * Math.cos(rad), cy + (arcR - 4) * Math.sin(rad));
@@ -743,7 +751,7 @@ export function renderGarminPreview(
   const glowAlpha = clamp01((t - 0.45) / 0.55);
   const widgetsAlpha = clamp01((t - 0.38) / 0.62);
 
-  // 1. Stealth micro-PCB horological dial plate (34% brightness pre-baked into opaque RGB565 dial_bg_l.png!)
+  // 1. Micro-PCB horological dial plate (RGB565-dithered diffuse sapphire sheen pre-baked into opaque dial_bg_l.png)
   if (options.showDialBackdrop && shellAlpha > 0.005 && bundle.garmin.dial_bg_l) {
     ctx.save();
     ctx.globalAlpha = shellAlpha;

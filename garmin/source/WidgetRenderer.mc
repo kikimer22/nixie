@@ -103,7 +103,7 @@ class WidgetRenderer {
 
     public function hitTest(x as Number, y as Number, settings as NixieSettings) as Number {
         if (settings.slot1 > NixieSettings.METRIC_OFF) {
-            if (absInt(x - CENTER_X) <= 36 && absInt(y - 60) <= 46) {
+            if (absInt(x - CENTER_X) <= 36 && absInt(y - 58) <= 44) {
                 return settings.slot1;
             }
         }
@@ -138,7 +138,7 @@ class WidgetRenderer {
     ) as Void {
         var snap = data.getMetricData(metric, settings);
         var mainColor = isSleeping ? settings.aodColorHex : settings.widgetAccentHex;
-        var tintOpts = isSleeping ? settings.aodTintOpts : settings.lampTintOpts;
+        var tintOpts = isSleeping ? settings.aodTintOpts : settings.widgetIconTintOpts;
 
         if (snap.hasProgress) {
             if (!isSleeping) {
@@ -174,7 +174,7 @@ class WidgetRenderer {
                             dc.drawArc(cx, cy, RING_R, Graphics.ARC_CLOCKWISE, 90, endDeg);
                             dc.setFill(settings.widgetAccentOpaqueArgb);
                             drawCap(dc, cx, cy, RING_R.toFloat(), 90.0f, 2);
-                            drawCap(dc, cx, cy, RING_R.toFloat(), endDegFloat, 2);
+                            drawCap(dc, cx, cy, RING_R.toFloat(), endDeg.toFloat(), 2);
                         }
                     } else {
                         dc.setStroke(settings.aodColorOpaqueArgb);
@@ -220,7 +220,7 @@ class WidgetRenderer {
         var cy = CENTER_Y + dy;
         var radius = ARC_R;
         var mainColor = isSleeping ? settings.aodColorHex : settings.widgetAccentHex;
-        var tintOpts = isSleeping ? settings.aodTintOpts : settings.lampTintOpts;
+        var tintOpts = isSleeping ? settings.aodTintOpts : settings.widgetIconTintOpts;
 
         var startDeg = isLeft ? 240 : 300;
         var fullEndDeg = isLeft ? 120 : 60;
@@ -262,7 +262,7 @@ class WidgetRenderer {
                     dc.drawArc(cx, cy, radius, dir, startDeg, endDeg);
                     dc.setFill(settings.widgetAccentOpaqueArgb);
                     drawCap(dc, cx, cy, radius.toFloat(), startDeg.toFloat(), 2);
-                    drawCap(dc, cx, cy, radius.toFloat(), endDegFloat, 2);
+                    drawCap(dc, cx, cy, radius.toFloat(), endDeg.toFloat(), 2);
                 } else {
                     dc.setStroke(settings.aodColorOpaqueArgb);
                     dc.setColor(mainColor, Graphics.COLOR_TRANSPARENT);

@@ -232,25 +232,43 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
         : `${dimMismatch} asset dimension mismatches found`,
   });
 
-  // 3. Pre-baked Garmin opacity & RGB565 visibility check (dial_bg_l opaque, visible mean >= 14, maxRGB 40..95; wire_stack_l maxA <= 52)
-  const dialData = getImageData(dialImg).data;
+  // 3. Pre-baked Garmin opacity, RGB565 visibility & cool sapphire hue check (opaque dial_bg_l & ~18% wire_stack_l)
+  const dialImgData = getImageData(dialImg);
+  const dialData = dialImgData.data;
+  const dialW = dialImgData.width;
   let dialMaxRgb = 0;
   let dialMinAlpha = 255;
   let dialVisSum = 0;
   let dialVisCnt = 0;
-  for (let i = 0; i < dialData.length; i += 4) {
-    const r = dialData[i];
-    const g = dialData[i + 1];
-    const b = dialData[i + 2];
-    const m = Math.max(r, g, b);
-    if (m > dialMaxRgb) dialMaxRgb = m;
-    if (dialData[i + 3] < dialMinAlpha) dialMinAlpha = dialData[i + 3];
-    if (m > 0) {
-      dialVisSum += (r + g + b) / 3;
-      dialVisCnt++;
+  let tlR565 = 0;
+  let tlG565 = 0;
+  let tlB565 = 0;
+  let tlCnt = 0;
+  for (let y = 0; y < dialImgData.height; y++) {
+    for (let x = 0; x < dialW; x++) {
+      const i = (y * dialW + x) * 4;
+      const r = dialData[i];
+      const g = dialData[i + 1];
+      const b = dialData[i + 2];
+      const m = Math.max(r, g, b);
+      if (m > dialMaxRgb) dialMaxRgb = m;
+      if (dialData[i + 3] < dialMinAlpha) dialMinAlpha = dialData[i + 3];
+      if (m > 0) {
+        dialVisSum += (r + g + b) / 3;
+        dialVisCnt++;
+      }
+      if (x >= 90 && x < 150 && y >= 50 && y < 110) {
+        tlR565 += Math.round((Math.round((r * 31) / 255) * 255) / 31);
+        tlG565 += Math.round((Math.round((g * 63) / 255) * 255) / 63);
+        tlB565 += Math.round((Math.round((b * 31) / 255) * 255) / 31);
+        tlCnt++;
+      }
     }
   }
   const dialVisMean = dialVisCnt > 0 ? dialVisSum / dialVisCnt : 0;
+  const tl565: [number, number, number] =
+    tlCnt > 0 ? [tlR565 / tlCnt, tlG565 / tlCnt, tlB565 / tlCnt] : [0, 0, 0];
+  const sapphireHueOk = tl565[2] > tl565[1] && tl565[1] > tl565[0];
   const wireData = getImageData(wireStackImg).data;
   let wireMaxA = 0;
   for (let i = 3; i < wireData.length; i += 4) {
@@ -258,16 +276,17 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
   }
   assetChecks.push({
     id: 'prebaked-opacity',
-    label: 'Garmin SDK pre-baked stealth opacity & RGB565 visibility (opaque dial_bg_l & ~18% wire_stack_l)',
+    label: 'Garmin SDK pre-baked opacity, RGB565 visibility & sapphire hue (opaque dial_bg_l & ~18% wire_stack_l)',
     passed:
       dialMinAlpha === 255 &&
       dialMaxRgb >= 24 &&
       dialMaxRgb <= 58 &&
       dialVisMean >= 7 &&
       dialVisMean <= 18 &&
+      sapphireHueOk &&
       wireMaxA > 15 &&
       wireMaxA <= 52,
-    detail: `dial_bg_l opaque stealth (α=${dialMinAlpha}, visMean=${dialVisMean.toFixed(1)}, maxRGB=${dialMaxRgb}) · wire_stack_l maxA=${wireMaxA} (${Math.round((wireMaxA / 255) * 100)}%)`,
+    detail: `dial_bg_l opaque RGB565 (α=${dialMinAlpha}, visMean=${dialVisMean.toFixed(1)}, maxRGB=${dialMaxRgb}, TL565=[${tl565.map((v) => v.toFixed(1)).join(',')}]) · wire_stack_l maxA=${wireMaxA} (${Math.round((wireMaxA / 255) * 100)}%)`,
   });
 
   // 4. Pure-white RGBA mask check across wire_stack_l, digits, glows, AOD, colons, all 27 icons, BMFont
@@ -363,7 +382,7 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
     worstConsecMin = Math.max(worstConsecMin, r.maxConsecMin);
   }
   const bmAtlasData = getImageData(bundle.bmfont.atlas);
-  const bmTestStrings = ['88888', '100%', '12450', '8520', 'THU 19', 'ЧТ 19', 'WED 07 OCT', '19°C'];
+  const bmTestStrings = ['88888', '100%', '12450', '8520', 'THU 19', 'ЧТ 19', 'WED 07 OCT', '19°C', '-12°C', '66°F'];
   for (const str of bmTestStrings) {
     const r = checkBmFontStringBurnIn(bundle.bmfont, bmAtlasData, str, AOD_ORBIT);
     totalBurnInViolations += r.violations;

@@ -524,21 +524,25 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                       }
                       className="w-20 px-2 py-1 rounded bg-[#090b0f] border border-zinc-800 text-xs font-mono-nixie text-zinc-100"
                     />
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={Math.round(slot.progress * 100)}
-                      onChange={(e) =>
-                        onUpdatePeripheralSlot(editingTarget, key, {
-                          progress: Number(e.target.value) / 100,
-                        })
-                      }
-                      className="flex-1 accent-orange-500"
-                    />
-                    <span className="w-9 text-right text-[11px] font-mono-nixie text-zinc-400">
-                      {Math.round(slot.progress * 100)}%
-                    </span>
+                    {WIDGET_METRICS.find((m) => m.id === slot.metric)?.arcCompatible && (
+                      <>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={Math.round(slot.progress * 100)}
+                          onChange={(e) =>
+                            onUpdatePeripheralSlot(editingTarget, key, {
+                              progress: Number(e.target.value) / 100,
+                            })
+                          }
+                          className="flex-1 accent-orange-500"
+                        />
+                        <span className="w-9 text-right text-[11px] font-mono-nixie text-zinc-400">
+                          {Math.round(slot.progress * 100)}%
+                        </span>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

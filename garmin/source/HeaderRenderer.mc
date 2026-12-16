@@ -12,7 +12,7 @@ class HeaderRenderer {
     private static const SM_SIZE as Number = 18;
     private static const AOD_SIZE as Number = 20;
     private static const HIT_HALF_W as Number = 54;
-    private static const HIT_HALF_H as Number = 28;
+    private static const HIT_HALF_H as Number = 18;
 
     private static const SM_ICON_IDS as Array<ResourceId?> = [
         null,

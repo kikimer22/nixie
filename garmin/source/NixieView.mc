@@ -14,9 +14,6 @@ class NixieView extends WatchUi.WatchFace {
 
     private static const WAKE_SCRIM_ALPHAS as Array<Number> = [200, 120, 45, 0];
     private static const WAKE_FRAME_MS as Number = 65;
-    private static const LIGHT_FILTER_ALPHA as Number = 7;
-    private static const LIGHT_GLOW_SIZES as Array<Number> = [100, 92, 84, 76, 68, 60, 52, 44, 36, 28, 20];
-    private static const LIGHT_GLOW_ALPHAS as Array<Number> = [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4];
 
     private var _settings as NixieSettings;
     private var _data as DataService;
@@ -137,7 +134,6 @@ class NixieView extends WatchUi.WatchFace {
         _compositor.drawActiveTime(dc, clock, _settings);
         _header.draw(dc, font, _settings, _data, false, 0, 0);
         _widgets.draw(dc, font, _settings, _data, false, 0, 0);
-        drawSapphireLightFilter(dc);
 
         if (_wakeStep < 3) {
             var alpha = WAKE_SCRIM_ALPHAS[_wakeStep];
@@ -183,23 +179,5 @@ class NixieView extends WatchUi.WatchFace {
             (_wakeTimer as Timer.Timer).stop();
             _wakeTimer = null;
         }
-    }
-
-    private function drawSapphireLightFilter(dc as Dc) as Void {
-        var width = dc.getWidth();
-        var height = dc.getHeight();
-        dc.setFill(Graphics.createColor(LIGHT_FILTER_ALPHA, 190, 222, 255));
-        dc.fillRectangle(0, 0, width, height);
-
-        var centerX = (width * 22) / 100;
-        var centerY = (height * 12) / 100;
-        var baseRadius = width > height ? width : height;
-        for (var layer = 0; layer < LIGHT_GLOW_SIZES.size(); layer++) {
-            var radius = (baseRadius * LIGHT_GLOW_SIZES[layer]) / 100;
-            dc.setFill(Graphics.createColor(LIGHT_GLOW_ALPHAS[layer], 205, 232, 255));
-            dc.fillCircle(centerX, centerY, radius);
-        }
-        dc.setFill(Graphics.createColor(255, 0, 0, 0));
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
     }
 }
