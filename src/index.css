@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "SourceCodeProLocal";
-  src: url("/nixie/fonts/SourceCodePro-Regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @layer base {
   body {
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -20,7 +12,7 @@
   }
 
   code, pre, .font-mono-nixie {
-    font-family: "SourceCodeProLocal", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
 }
