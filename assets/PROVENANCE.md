@@ -31,7 +31,7 @@ Processed deterministically via `scripts/build-garmin-assets.mjs` (Lanczos3 resa
 
 ## 3. Fonts & Zero-Transform Icons
 
-- **Font (`assets/fonts/SourceCodePro-Regular.ttf` → `nixie_22.fnt` / `nixie_22.png` `256×512` + `fonts.xml`):** Adobe Source Code Pro Regular (SIL OFL 1.1), **239 glyphs** (Latin + Cyrillic + Latin-Ext, `lineHeight = 28`, `xadvance = 13`).
+- **Font (`assets/fonts/Exo2-Medium.ttf` → `nixie_22.fnt` / `nixie_22.png` `256×256` + `fonts.xml` `antialias="true"`):** Exo 2 Medium (Natanael Gama / Google Fonts, SIL OFL 1.1), generated deterministically via `scripts/build-bmfont.mjs`, **239 glyphs** (Latin + Cyrillic + Latin-Ext, `lineHeight = 26`, white-on-black grayscale AA for native Garmin Connect IQ anti-aliasing).
 - **Icons (`assets/icons/*.svg` → 27 pure-white PNGs, 0 runtime `:transform`):** 100% original geometric vector icons exported in three dedicated native sizes:
   - 9× `icon_<name>.png` (`24×24`) for Active peripheral Slots 1–4.
   - 9× `icon_<name>_sm.png` (`18×18`) for Active Header Left / Right slots.

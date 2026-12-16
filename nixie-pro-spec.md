@@ -32,7 +32,7 @@
 | Connect IQ SDK | **9.3.0** (`Dc.drawBitmap2`, `BufferedBitmap :alphaBlending => ALPHA_BLENDING_FULL`, `Complications`, `AppBase.getSettingsView`) | ✅ підтверджено |
 | Пайплайн ассетів (T1) | Node.js + `sharp` (`scripts/build-garmin-assets.mjs`), Lanczos3 + float 2D Gaussian + автогенерація `drawables.xml` | ✅ виконано й верифіковано |
 | Веб-студія прев’ю | React + TypeScript + Vite (`src/nixie/*`, вкладки Watch Face / Layer Inspector / Asset Verifier з live burn-in симулятором) | ✅ виконано й верифіковано |
-| Шрифт тексту | Adobe **Source Code Pro Regular** (SIL OFL 1.1) → BMFont `nixie_22` (22 px) | ✅ виконано й верифіковано |
+| Шрифт тексту | **Exo 2 Medium** (SIL OFL 1.1, `scripts/build-bmfont.mjs`) → BMFont `nixie_22` (22 px, `antialias="true"`) | ✅ виконано й верифіковано |
 
 ---
 
@@ -82,7 +82,7 @@
      - **`icon_<name>.png` (`24 × 24`):** Active Слоти 1–4.
      - **`icon_<name>_sm.png` (`18 × 18`):** Active Верхні слоти `Header Left / Right` (без runtime-масштабування!).
      - **`icon_<name>_aod.png` (`20 × 20`):** тонкі контурні (`1.35 px` stroke, порожнисті всередині) іконки для **всіх** слотів у AOD (`Header` + `Slots 1–4`) — гарантують **`0` burn-in порушень** та мінімальну кількість пікселів.
-6. **Шрифт (`fonts/nixie_22.fnt` + `nixie_22.png`):** Adobe Source Code Pro Regular, 22 px (`256 × 512`, `lineHeight = 28`, моноширинний `xadvance = 13`, **239 гліфів**): `A–Z`, `a–z`, `0–9`, `%°+-.: /`, повна кирилиця (`А–Я, Ґ, Є, І, Ї`), європейська латиниця з діакритикою.
+6. **Шрифт (`fonts/nixie_22.fnt` + `nixie_22.png` + `fonts.xml`):** **Exo 2 Medium** (SIL OFL 1.1, `assets/fonts/Exo2-Medium.ttf`), 22 px (`256 × 256`, `lineHeight = 26`, `base = 21`, білий/градації сірого на `#000000` фоні для нативного Garmin `<font ... antialias="true" />`, **239 гліфів**): пропорційні літери з оптичним трекінгом, табличні цифри `0, 2–9` (`14 px`) та компактна `1` (`10 px`), чистий відкритий `0` без крапки, повна українська кирилиця (`А–Я, Ґ, Є, І, Ї`), європейська латиниця з діакритикою та `%°+-.: /`.
 
 ### 3.2 Повна таблиця ресурсів Garmin (64 бітмапи + BMFont)
 
@@ -100,7 +100,7 @@
 | Іконки Header | `icon_steps_sm.png` … `icon_date_sm.png` | 9 | **`18 × 18`** | Чисто білі нативні маски для Header L/R (нульовий `:transform`) |
 | Іконки AOD | `icon_steps_aod.png` … `icon_date_aod.png` | 9 | **`20 × 20`** | Чисто білі тонкі контурні (`1.35 px`) маски для AOD (`0` burn-in) |
 | **Разом PNG** | `drawables.xml` (`<?xml ...?>`, **усі 64 з `packingFormat="png"`**, **без `<palette>`**) | **64** | `255.8 КБ` | Жодного `:transform` і жодного `:alpha` у runtime |
-| Шрифт | `fonts/nixie_22.fnt` + `nixie_22.png` + `fonts.xml` | 1 | **`256 × 512`** | BMFont 22 px (**239 гліфів**: Latin + Cyrillic + Latin-Ext) |
+| Шрифт | `fonts/nixie_22.fnt` + `nixie_22.png` + `fonts.xml` (`antialias="true"`) | 1 | **`256 × 256`** | BMFont 22 px Exo 2 Medium white-on-black AA (**239 гліфів**: Latin + Cyrillic + Latin-Ext) |
 
 **Формат і завантаження ресурсів Garmin:** усі 64 PNG підключаються в `drawables.xml` із явним атрибутом **`packingFormat="png"`** і **без `<palette>`** (виключає `InvalidPaletteException` і гарантує точний `:tintColor`). Якщо на реальному 16-бітному буфері годинника в G1 помітний бандинг темного скла, застосовується `dither565()` лише до `shell_back_l.png`. **Критичне правило продуктивності та Graphics Pool:** `WatchUi.loadResource()` **ніколи** не викликається на кожному 1 Гц `onUpdate()` — натомість між хвилинами в Active тримаються лише `BitmapReference` для 16-бітного буфера `376 × 170` (`~128 КБ`), `dial_bg_l` (`~402.6 КБ`), шрифту та активних іконок (сталий **Active Graphics Pool `~659 КБ`** при дефолтному `colonBlink = Off`, або `~678 КБ` при `colonBlink = On`), тоді як `digit_*_l`, `glow_*_l`, `shell_*_l`, `colon_shell_l` (і дефолтна двокрапка `colon_l`/`glow_colon_l`) та `wire_stack_l` завантажуються локально всередині 1×/хв `composeTubes()` і звільняються одразу після заповнення буфера (пік під час компонування `~1 163 КБ`). У `onEnterSleep()` звільняються всі Active-посилання (`null`), знижуючи **AOD Graphics Pool до `~288 КБ`**.
 
@@ -326,7 +326,7 @@ var offset = AOD_ORBIT[elapsedMin % 4];
 3. Усі **60 білих масок** (`wire_stack_l`, `digit_*_l`, `glow_*_l`, `colon_l`, `glow_colon_l`, `aod_digit_*`, `icon_*`, `icon_*_sm`, `icon_*_aod`, `nixie_22.png`) мають `RGB = 255` скрізь, де `alpha > 0`.
 4. `glow_0..9_l` та `glow_colon_l` не мають прямокутного обрізання (`border α = 0`) і фізично вміщуються в скляну колбу; широкі цифри (`0, 2, 3, 5, 8`) мають чистий відступ усередині гексагональної клітки.
 5. Повноекранна `454 × 454` симуляція `[0, 0]`-заякореної 4-фазної орбіти `AOD_ORBIT = [[0, 0], [5, 7], [-2, -8], [-8, 3]]` підтверджує **`0` burn-in порушень** і **`0` обрізаних пікселів** для всіх 10 порожнистих `aod_digit_*`, усіх 9 `icon_*_aod`, усіх рядків `nixie_22`, порожнистих кілець `r = 24 / 28` і дуг `r = 210 / 214`; площа AOD = **`2.58%`** (лише час) / **`≤ 5.6%`** (усі 6 слотів на 100%).
-6. BMFont `nixie_22` (`256 × 512`, `fonts.xml`) містить повне покриття латиниці, кирилиці (`А–Я, Ґ, Є, І, Ї`), цифр і символів `%°+-.: /` (**239 гліфів**).
+6. BMFont `nixie_22` (`256 × 256`, `fonts.xml` з `antialias="true"`, white-on-black AA grayscale PNG, **Exo 2 Medium**) містить повне покриття латиниці, кирилиці (`А–Я, Ґ, Є, І, Ї`), цифр і символів `%°+-.: /` (**239 гліфів**).
 
 **Garmin Watch Face (T2 — ✅ P0–P5 реалізовано / ⏳ P6 Simulator & Hardware)**
 7. `HH:MM` у 5 безрамкових скляних колбах, щільно посаджених у капсульні ніші `dial_bg_l` (без чорної порожнечі між лампами через `drawBitmap2` sub-region blit, із запіканням `colon_shell_l` + дефолтної двокрапки у буфер `NixieCompositor`) і без контакту з дугами (`r_corner = 206.3 < 206.5`), фотореалістичний контраст скла з фізичним заглибленням цифр за 3D-сіткою анода.
@@ -366,3 +366,6 @@ var offset = AOD_ORBIT[elapsedMin % 4];
 - **Раунд 19 (v1.14, 16.12.2026 — Чистий аудіт 0/0/0):**
   - Розведено зони дотику `HeaderRenderer` (`y = 105..141`) та `Slot 1` (`y = 14..102`) — чистий проміжок `3 px`, жодного перекриття тапів.
   - Узгоджено дефолтний прогрес Stress (`0.32`), дефолт Weather (`19°C`), `Spec v1.14` в `index.html`/`metadata.json` і всі метрики документації — чистий аудит (`0` Critical / `0` Major / `0` Minor).
+- **Раунд 20 (v1.14, 16.12.2026 — Згладжений хорологічний BMFont Exo 2 Medium):**
+  - Виправлено причину зубчастого 1-бітного тексту в Garmin Simulator: додано `antialias="true"` у `garmin/resources/fonts/fonts.xml` та переведено `nixie_22.png` у нативний Connect IQ формат white-on-black grayscale AA (`minA = 255`, `R=G=B=cov`).
+  - Замінено моноширинний `Source Code Pro` (з крапкою в `0` і широкими прогалинами) на **Exo 2 Medium** (`scripts/build-bmfont.mjs`, `256 × 256` — у 2× менший атлас, `lineHeight = 26`, 239 гліфів Latin + UKR Cyrillic, чистий відкритий `0`, оптичні інтервали, `0` burn-in порушень на всіх 10 тестових рядках).

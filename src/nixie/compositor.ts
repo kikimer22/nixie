@@ -101,6 +101,37 @@ function getTintedCanvas(img: HTMLImageElement, rgb: RgbTuple, cacheKey?: string
   return c;
 }
 
+function getTintedBmFontAtlas(img: HTMLImageElement, rgb: RgbTuple): HTMLCanvasElement {
+  const key = `bmfont-atlas:${rgb[0]},${rgb[1]},${rgb[2]}`;
+  const hit = tintCache.get(key);
+  if (hit) return hit;
+
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth || img.width;
+  c.height = img.naturalHeight || img.height;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.drawImage(img, 0, 0);
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+    const [tr, tg, tb] = rgb;
+    for (let i = 0; i < d.length; i += 4) {
+      const cov = Math.round((d[i] * d[i + 3]) / 255);
+      d[i] = tr;
+      d[i + 1] = tg;
+      d[i + 2] = tb;
+      d[i + 3] = cov;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  if (tintCache.size > 350) {
+    tintCache.clear();
+  }
+  tintCache.set(key, c);
+  return c;
+}
+
 export function drawBMFontCentered(
   ctx: CanvasRenderingContext2D,
   bmfont: BMFontData,
@@ -111,7 +142,7 @@ export function drawBMFontCentered(
   alpha = 1
 ): void {
   if (alpha <= 0.005 || !text.trim()) return;
-  const tintedAtlas = getTintedCanvas(bmfont.atlas, rgb, 'bmfont-atlas');
+  const tintedAtlas = getTintedBmFontAtlas(bmfont.atlas, rgb);
   let totalW = 0;
   for (const ch of text) {
     const g = bmfont.chars.get(ch.charCodeAt(0));

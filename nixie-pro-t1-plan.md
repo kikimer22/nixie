@@ -23,7 +23,7 @@
 | ✅ | Іконки Header | `icon_steps_sm.png` … `icon_date_sm.png` | 9 | **`18 × 18`** | Нативні чисто білі маски для Header L/R (`0` runtime `:transform`) |
 | ✅ | Іконки AOD | `icon_steps_aod.png` … `icon_date_aod.png` | 9 | **`20 × 20`** | Тонкі контурні (`1.35 px`) чисто білі маски для AOD (`0` burn-in порушень) |
 | ✅ | Маніфест ресурсів | `drawables.xml` | 1 | XML | Автогенерований (`<?xml ...?>`): **64 `<bitmap>`** з `packingFormat="png"`, **`0` `<palette>`** |
-| ✅ | Шрифт | `fonts/nixie_22.fnt` + `nixie_22.png` + `fonts.xml` | 1 | **`256 × 512`** | BMFont 22 px (Source Code Pro Regular, **239 гліфів**: Latin + Cyrillic + Latin-Ext, `xadvance = 13`) |
+| ✅ | Шрифт | `fonts/nixie_22.fnt` + `nixie_22.png` + `fonts.xml` (`antialias="true"`) | 1 | **`256 × 256`** | BMFont 22 px (**Exo 2 Medium**, white-on-black AA, **239 гліфів**: Latin + Cyrillic + Latin-Ext, `lineHeight = 26`) |
 
 ---
 

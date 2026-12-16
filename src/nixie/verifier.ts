@@ -152,8 +152,9 @@ function checkBmFontStringBurnIn(
     if (!g) continue;
     for (let py = 0; py < g.h; py++) {
       for (let px = 0; px < g.w; px++) {
-        const a = atlasData.data[((g.y + py) * atlasData.width + (g.x + px)) * 4 + 3];
-        if (a >= 16) {
+        const idx = ((g.y + py) * atlasData.width + (g.x + px)) * 4;
+        const cov = Math.round((atlasData.data[idx] * atlasData.data[idx + 3]) / 255);
+        if (cov >= 10) {
           const dx = cx + g.xo + px;
           const dy = g.yo + py;
           if (dx >= 0 && dx < W && dy >= 0 && dy < H) src[dy * W + dx] = 1;
@@ -306,19 +307,40 @@ export function runVerificationSuite(bundle: NixieAssetBundle): VerificationRepo
       worstMinRgb = Math.min(worstMinRgb, res.minRgb);
     }
   }
-  const bmWhite = checkPureWhiteMask(bundle.bmfont.atlas);
-  if (!bmWhite.ok) {
-    nonWhiteMasks++;
-    worstMinRgb = Math.min(worstMinRgb, bmWhite.minRgb);
-  }
   assetChecks.push({
     id: 'pure-white-masks',
     label: 'Pure-white :tintColor masks (RGB=255 where alpha > 0)',
     passed: nonWhiteMasks === 0,
     detail:
       nonWhiteMasks === 0
-        ? `All ${whiteKeys.length} drawable masks + BMFont atlas verified pure white`
+        ? `All ${whiteKeys.length} drawable masks verified pure white`
         : `${nonWhiteMasks} masks failed (min RGB=${worstMinRgb})`,
+  });
+
+  // 4b. Garmin BMFont antialias="true" white-on-black grayscale atlas check
+  const bmData = getImageData(bundle.bmfont.atlas).data;
+  let bmMinA = 255;
+  let bmChromaErr = 0;
+  let bmBlackPx = 0;
+  let bmAaPx = 0;
+  let bmWhitePx = 0;
+  for (let i = 0; i < bmData.length; i += 4) {
+    const r = bmData[i];
+    const g = bmData[i + 1];
+    const b = bmData[i + 2];
+    const a = bmData[i + 3];
+    if (a < bmMinA) bmMinA = a;
+    if (r !== g || g !== b) bmChromaErr++;
+    if (r === 0) bmBlackPx++;
+    else if (r === 255) bmWhitePx++;
+    else bmAaPx++;
+  }
+  const bmFormatOk = bmMinA === 255 && bmChromaErr === 0 && bmBlackPx > 0 && bmWhitePx > 0 && bmAaPx > 0;
+  assetChecks.push({
+    id: 'bmfont-garmin-aa',
+    label: 'BMFont Garmin antialias="true" white-on-black grayscale PNG',
+    passed: bmFormatOk,
+    detail: `minA=${bmMinA}, chromaErr=${bmChromaErr}, black=${bmBlackPx}, AA=${bmAaPx}, white=${bmWhitePx}`,
   });
 
   // 5. Glow border taper check (alpha <= 2 at canvas edge)

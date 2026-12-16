@@ -1,4 +1,4 @@
 <?xml version='1.0' encoding='utf-8'?>
 <fonts>
-    <font id="nixie_22" filename="nixie_22.fnt" />
+    <font id="nixie_22" filename="nixie_22.fnt" antialias="true" />
 </fonts>

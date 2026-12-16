@@ -254,7 +254,7 @@ export const LayerInspector: React.FC<LayerInspectorProps> = ({ bundle, lampHex 
           <div>
             <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
               <Type className="w-4 h-4 text-orange-400" />
-              BMFont Tester (nixie_22 · Source Code Pro)
+              BMFont Tester (nixie_22 · Exo 2 Medium)
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
               Renders directly from the packed {bundle.bmfont.scaleW}×{bundle.bmfont.scaleH} glyph atlas ({bundle.bmfont.chars.size} glyphs)

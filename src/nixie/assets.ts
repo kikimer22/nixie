@@ -86,7 +86,7 @@ function parseBMFont(fntText: string, atlas: HTMLImageElement): BMFontData {
   return { lineHeight, scaleW, scaleH, atlas, chars };
 }
 
-const ASSET_REV = 'v17sapphiredial';
+const ASSET_REV = 'v18exo2font';
 let bundlePromise: Promise<NixieAssetBundle> | null = null;
 
 export function loadNixieAssets(): Promise<NixieAssetBundle> {

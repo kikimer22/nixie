@@ -98,7 +98,7 @@ export const ICON_NAMES: readonly IconName[] = [
   'date',
 ] as const;
 
-export const FONT_FILE = 'SourceCodePro-Regular.ttf';
+export const FONT_FILE = 'Exo2-Medium.ttf';
 export const BMFONT_SIZE = 22;
 export const BMFONT_NAME = 'nixie_22';
 export const BMFONT_CHARS =
