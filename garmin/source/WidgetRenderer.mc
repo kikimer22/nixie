@@ -356,8 +356,8 @@ class WidgetRenderer {
             _lastSin = -SIN_60;
         } else {
             var rad = deg * DEG_TO_RAD;
-            _lastCos = Math.cos(rad);
-            _lastSin = Math.sin(rad);
+            _lastCos = Math.cos(rad).toFloat();
+            _lastSin = Math.sin(rad).toFloat();
         }
     }
 
