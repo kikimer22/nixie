@@ -75,6 +75,14 @@ export const IDLE_DIM_OPTIONS = [
   { id: 2, label: '8s Fade', seconds: 8 },
 ] as const;
 
+export type TimeFormatMode = 'system' | '12h' | '24h';
+
+export const TIME_FORMAT_OPTIONS: ReadonlyArray<{ id: TimeFormatMode; label: string }> = [
+  { id: 'system', label: 'System' },
+  { id: '12h', label: '12-Hour' },
+  { id: '24h', label: '24-Hour' },
+] as const;
+
 export type DateFormatMode = 'system' | 'dow_day' | 'day_mon' | 'mon_day';
 
 export const DATE_FORMAT_OPTIONS: ReadonlyArray<{ id: DateFormatMode; label: string }> = [

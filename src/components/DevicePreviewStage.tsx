@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Moon, Sun, Move, Eye, Sparkles, Flashlight, SunDim } from 'lucide-react';
+import { Moon, Sun, Move, Eye, Sparkles, SunDim } from 'lucide-react';
 import { NixieAssetBundle } from '../nixie/assets';
 import { WatchRenderOptions, renderGarminPreview } from '../nixie/compositor';
 import { AOD_ORBIT, AOD_STROKE_PX, TUBE_L } from '../nixie/spec';
@@ -8,13 +8,14 @@ interface DevicePreviewStageProps {
   bundle: NixieAssetBundle;
   options: WatchRenderOptions;
   powerMode: 'active' | 'aod';
+  aodBurnInShift: boolean;
+  wakeAnim: boolean;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onTriggerWake: () => void;
   onTriggerSleep: () => void;
   onToggleIdleFade: () => void;
   onCycleAodShift: () => void;
   onToggleGuides: () => void;
-  onToggleSystemOverlay: () => void;
   onCycleLamp: (dir: 1 | -1) => void;
   onToggleAllSlots: () => void;
   isAnimating: boolean;
@@ -45,13 +46,14 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
   bundle,
   options,
   powerMode,
+  aodBurnInShift,
+  wakeAnim,
   canvasRef,
   onTriggerWake,
   onTriggerSleep,
   onToggleIdleFade,
   onCycleAodShift,
   onToggleGuides,
-  onToggleSystemOverlay,
   onCycleLamp,
   onToggleAllSlots,
   isAnimating,
@@ -88,8 +90,8 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
 
   const specCaption =
     powerMode === 'aod'
-      ? `fēnix 8 · Hollow Contour AOD (${AOD_STROKE_PX}px · ${TUBE_L.digit.join('×')}) · Wake aligns (0, 0) · ${shiftLabel}`
-      : `fēnix 8 · 454×454 AMOLED · 35px Top Bar Clearance · Zero-Shift 280ms Ignition`;
+      ? `fēnix 8 · Hollow Contour AOD (${AOD_STROKE_PX}px · ${TUBE_L.digit.join('×')}) · Wake aligns (0, 0) · ${aodBurnInShift ? shiftLabel : 'Shift Off'}`
+      : `fēnix 8 · 454×454 AMOLED · 35px Top Clearance · ${wakeAnim ? '280ms Ignition' : 'Instant Wake'}`;
 
   return (
     <div className="flex flex-col justify-between h-full">
@@ -442,7 +444,7 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Sun className="w-3.5 h-3.5 text-amber-400" />
-            Wake (280ms)
+            {wakeAnim ? 'Wake (280ms)' : 'Wake'}
           </button>
           <button
             type="button"
@@ -467,7 +469,7 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
             <Moon className="w-3.5 h-3.5 text-indigo-400" />
             Sleep → AOD
           </button>
-          {powerMode === 'aod' && (
+          {powerMode === 'aod' && aodBurnInShift && (
             <button
               type="button"
               onClick={onCycleAodShift}
@@ -480,19 +482,6 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleSystemOverlay}
-            aria-pressed={Boolean(options.showSystemOverlay)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              options.showSystemOverlay
-                ? 'bg-zinc-800 border-zinc-600 text-zinc-100'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <Flashlight className="w-3.5 h-3.5 text-amber-300" />
-            Top Drawer
-          </button>
           <button
             type="button"
             onClick={() => setGlassSheen((v) => !v)}

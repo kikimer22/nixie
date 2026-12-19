@@ -793,7 +793,10 @@ async function buildDialBackdropWithFiveRectWindows() {
   const cx = S / 2;
   const cy = S / 2;
 
+  // Crop dead ~22px black margin around the centered 1024x1024 dial artwork (outer ring ends at r=489..490)
+  // so the machined outer bezel ring sits flush at r=226..227 on the 454x454 display.
   const { data } = await sharp(RAW_DIAL_SRC)
+    .extract({ left: 22, top: 22, width: 980, height: 980 })
     .resize(S, S, { fit: 'cover', kernel: sharp.kernel.lanczos3 })
     .ensureAlpha()
     .raw()
@@ -820,7 +823,7 @@ async function buildDialBackdropWithFiveRectWindows() {
       const dist = Math.hypot(x - cx, y - cy);
       if (dist > 227) continue;
 
-      const edgeFade = dist > 222 ? Math.max(0, (227 - dist) / 5) : 1;
+      const edgeFade = dist > 225 ? Math.max(0, (227 - dist) / 2) : 1;
 
       // Precision-milled micro-PCB pockets hugging ALL 5 individual glass capsules tightly (zero giant black box, seamless dial bridges between every bulb!)
       let minCapD = 1e9;
@@ -852,8 +855,8 @@ async function buildDialBackdropWithFiveRectWindows() {
 
       // Tight 2.8px contact ambient-occlusion lip where each glass bulb seats into the micro-PCB dial plate
       const pocketAo = 0.45 + 0.55 * smoothstep(0.1, 2.8, minCapD);
-      // Stealth radial vignette keeps the outer dial quiet so glowing Nixie tubes & peripheral arcs remain the focal point
-      const radialVignette = 1.0 - 0.34 * smoothstep(125, 224, dist);
+      // Gentle radial vignette keeps the machined outer ring crisp right up to the bezel edge
+      const radialVignette = 1.0 - 0.16 * smoothstep(145, 226, dist);
       // Quiet stealth RGB565 curve: obsidian substrate (~5..10) + delicate micro-PCB traces (~20..42), clearly visible without distracting
       const lift = (v) => Math.pow(v / 255, 0.72) * 58;
       const gain = edgeFade * pocketAo * radialVignette;

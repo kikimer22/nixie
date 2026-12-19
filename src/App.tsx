@@ -14,9 +14,11 @@ import {
   AOD_DEFAULT_BRIGHTNESS,
   DateFormatMode,
   GARMIN_EXPECTED_BITMAPS,
+  IDLE_DIM_OPTIONS,
   IconName,
   LAMP_PRESETS,
   LampPresetKey,
+  TimeFormatMode,
   WIDGET_METRICS,
   formatDisplayDate,
 } from './nixie/spec';
@@ -76,19 +78,22 @@ export function App() {
 
   const [lampHex, setLampHex] = useState<string>(LAMP_PRESETS.amber.hex);
   const [activeBrightness, setActiveBrightness] = useState<number>(1.0);
+  const [idleDimMode, setIdleDimMode] = useState<number>(2);
+  const [wakeAnim, setWakeAnim] = useState<boolean>(true);
   const [aodBrightness, setAodBrightness] = useState<number>(AOD_DEFAULT_BRIGHTNESS);
-  const [aodDndDim, setAodDndDim] = useState<boolean>(false);
+  const [aodDndDim, setAodDndDim] = useState<boolean>(true);
+  const [dndActive, setDndActive] = useState<boolean>(false);
+  const [aodBurnInShift, setAodBurnInShift] = useState<boolean>(true);
   const [dataColorMode, setDataColorMode] = useState<DataColorMode>('accent');
   const [useLiveClock, setUseLiveClock] = useState<boolean>(false);
   const [manualTime, setManualTime] = useState<string>('11:05');
-  const [use24Hour, setUse24Hour] = useState<boolean>(true);
+  const [timeFormat, setTimeFormat] = useState<TimeFormatMode>('system');
   const [leadingZero, setLeadingZero] = useState<boolean>(true);
   const [dateFormat, setDateFormat] = useState<DateFormatMode>('system');
   const [colonBlink, setColonBlink] = useState<boolean>(true);
   const [showDialBackdrop, setShowDialBackdrop] = useState<boolean>(true);
   const [aodShiftMode, setAodShiftMode] = useState<AodShiftMode>('none');
   const [showSafeGuides, setShowSafeGuides] = useState<boolean>(false);
-  const [showSystemOverlay, setShowSystemOverlay] = useState<boolean>(true);
   const [useGarminApproxGlow, setUseGarminApproxGlow] = useState<boolean>(false);
 
   const [now, setNow] = useState<Date>(() => new Date());
@@ -100,6 +105,18 @@ export function App() {
 
   const systemLocale =
     typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-GB';
+  const systemIs24Hour = useMemo(() => {
+    try {
+      const resolved = new Intl.DateTimeFormat(systemLocale, { hour: 'numeric' }).resolvedOptions();
+      if (resolved.hourCycle) {
+        return resolved.hourCycle === 'h23' || resolved.hourCycle === 'h24';
+      }
+      return resolved.hour12 !== true;
+    } catch {
+      return true;
+    }
+  }, [systemLocale]);
+  const use24Hour = timeFormat === 'system' ? systemIs24Hour : timeFormat === '24h';
   const defaultDateText = useMemo(
     () => formatDisplayDate(now, dateFormat, systemLocale, use24Hour),
     [now, dateFormat, systemLocale, use24Hour]
@@ -195,7 +212,7 @@ export function App() {
       dimRafRef.current = null;
     }
     const from = idleDimMixRef.current;
-    if (Math.abs(from - to) < 0.001) {
+    if (!wakeAnim || Math.abs(from - to) < 0.001) {
       idleDimMixRef.current = to;
       setIdleDimMix(to);
       return;
@@ -233,7 +250,7 @@ export function App() {
     const to = targetMode === 'active' ? 1 : 0;
     setPowerMode(targetMode);
 
-    if (Math.abs(from - to) < 0.001) {
+    if (!wakeAnim || Math.abs(from - to) < 0.001) {
       activeMixRef.current = to;
       setActiveMix(to);
       setIsAnimating(false);
@@ -266,7 +283,7 @@ export function App() {
   const handleTriggerWake = () => {
     setAodShiftMode('none');
     animateIdleDim(0, 120);
-    if (activeMixRef.current > 0.95) {
+    if (wakeAnim && activeMixRef.current > 0.95) {
       activeMixRef.current = 0;
       setActiveMix(0);
     }
@@ -276,6 +293,58 @@ export function App() {
   const handleTriggerSleep = () => {
     animateIdleDim(0, 120);
     animatePowerTransition('aod', 280);
+  };
+
+  const handleIdleDimModeChange = (mode: number) => {
+    setIdleDimMode(mode);
+    if (mode === 0 && idleDimMixRef.current > 0) {
+      animateIdleDim(0, 120);
+    }
+  };
+
+  const handleAodBurnInShiftChange = (enabled: boolean) => {
+    setAodBurnInShift(enabled);
+    if (!enabled) {
+      setAodShiftMode('none');
+    }
+  };
+
+  const handleResetDefaults = () => {
+    setLampHex(LAMP_PRESETS.amber.hex);
+    setActiveBrightness(1.0);
+    setIdleDimMode(2);
+    setWakeAnim(true);
+    setAodBrightness(AOD_DEFAULT_BRIGHTNESS);
+    setAodDndDim(true);
+    setDndActive(false);
+    setAodBurnInShift(true);
+    setDataColorMode('accent');
+    setTimeFormat('system');
+    setLeadingZero(true);
+    setDateFormat('system');
+    setColonBlink(true);
+    setShowDialBackdrop(true);
+    setAodShiftMode('none');
+    animateIdleDim(0, 120);
+    const sysDate = formatDisplayDate(now, 'system', systemLocale, systemIs24Hour);
+    const defaultSet: WatchSlotSet = {
+      headerLeft: { enabled: true, metric: 'date', value: sysDate },
+      headerRight: { enabled: true, metric: 'temp', value: '19°C' },
+      top: { enabled: true, metric: 'steps', value: '6420', progress: 0.72 },
+      bottom: { enabled: true, metric: 'battery', value: '85%', progress: 0.85 },
+      left: { enabled: true, metric: 'body_battery', value: '80', progress: 0.80 },
+      right: { enabled: true, metric: 'stress', value: '32', progress: 0.32 },
+    };
+    setActiveSlots(defaultSet);
+    setCustomAodSlots(defaultSet);
+    setAodSelections({
+      headerLeft: 'mirror',
+      headerRight: 'mirror',
+      top: 'mirror',
+      bottom: 'mirror',
+      left: 'mirror',
+      right: 'mirror',
+    });
   };
 
   const handleToggleIdleFade = () => {
@@ -328,10 +397,11 @@ export function App() {
     syncDateSlots(next, use24Hour);
   };
 
-  const handleUse24HourChange = (next: boolean) => {
-    setUse24Hour(next);
+  const handleTimeFormatChange = (next: TimeFormatMode) => {
+    setTimeFormat(next);
+    const next24h = next === 'system' ? systemIs24Hour : next === '24h';
     if (dateFormat === 'system') {
-      syncDateSlots(dateFormat, next);
+      syncDateSlots(dateFormat, next24h);
     }
   };
 
@@ -455,14 +525,13 @@ export function App() {
       lampHex,
       colonVisible,
       showDialBackdrop,
-      aodShiftMode,
+      aodShiftMode: aodBurnInShift ? aodShiftMode : 'none',
       activeBrightness,
       aodBrightness,
-      aodDndDim,
+      aodDndDim: aodDndDim && dndActive,
       idleDimMix,
       dataColorMode,
       showSafeGuides,
-      showSystemOverlay,
       useGarminApproxGlow,
       activeSlots,
       aodSlots: effectiveAodSlots,
@@ -473,19 +542,32 @@ export function App() {
       lampHex,
       colonVisible,
       showDialBackdrop,
+      aodBurnInShift,
       aodShiftMode,
       activeBrightness,
       aodBrightness,
       aodDndDim,
+      dndActive,
       idleDimMix,
       dataColorMode,
       showSafeGuides,
-      showSystemOverlay,
       useGarminApproxGlow,
       activeSlots,
       effectiveAodSlots,
     ]
   );
+
+  // Trigger smooth idle backlight dim preview after configured Idle Auto-Dim delay when not dimming
+  useEffect(() => {
+    if (powerMode !== 'active' || isAnimating || idleDimMix > 0.01) return;
+    const opt = IDLE_DIM_OPTIONS.find((o) => o.id === idleDimMode);
+    if (!opt || opt.seconds <= 0) return;
+    const id = window.setTimeout(() => {
+      animateIdleDim(1, 250);
+    }, opt.seconds * 1000);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [powerMode, isAnimating, idleDimMode, idleDimMix, activeBrightness, wakeAnim]);
 
   const handleExportPng = () => {
     if (activeTab !== 'studio') {
@@ -561,13 +643,14 @@ export function App() {
                 bundle={bundle}
                 options={renderOptions}
                 powerMode={powerMode}
+                aodBurnInShift={aodBurnInShift}
+                wakeAnim={wakeAnim}
                 canvasRef={watchCanvasRef}
                 onTriggerWake={handleTriggerWake}
                 onTriggerSleep={handleTriggerSleep}
                 onToggleIdleFade={handleToggleIdleFade}
                 onCycleAodShift={handleCycleAodShift}
                 onToggleGuides={() => setShowSafeGuides((v) => !v)}
-                onToggleSystemOverlay={() => setShowSystemOverlay((v) => !v)}
                 onCycleLamp={handleCycleLamp}
                 onToggleAllSlots={handleToggleAllSlots}
                 isAnimating={isAnimating}
@@ -581,10 +664,18 @@ export function App() {
                 onPowerModeChange={(next) => animatePowerTransition(next, 280)}
                 activeBrightness={activeBrightness}
                 onActiveBrightnessChange={setActiveBrightness}
+                idleDimMode={idleDimMode}
+                onIdleDimModeChange={handleIdleDimModeChange}
+                wakeAnim={wakeAnim}
+                onWakeAnimChange={setWakeAnim}
                 aodBrightness={aodBrightness}
                 onAodBrightnessChange={setAodBrightness}
                 aodDndDim={aodDndDim}
                 onAodDndDimChange={setAodDndDim}
+                dndActive={dndActive}
+                onDndActiveChange={setDndActive}
+                aodBurnInShift={aodBurnInShift}
+                onAodBurnInShiftChange={handleAodBurnInShiftChange}
                 dataColorMode={dataColorMode}
                 onDataColorModeChange={setDataColorMode}
                 lampHex={lampHex}
@@ -593,8 +684,9 @@ export function App() {
                 onUseLiveClockChange={setUseLiveClock}
                 manualTime={manualTime}
                 onManualTimeChange={setManualTime}
+                timeFormat={timeFormat}
+                onTimeFormatChange={handleTimeFormatChange}
                 use24Hour={use24Hour}
-                onUse24HourChange={handleUse24HourChange}
                 leadingZero={leadingZero}
                 onLeadingZeroChange={setLeadingZero}
                 dateFormat={dateFormat}
@@ -615,6 +707,7 @@ export function App() {
                 onUpdateHeaderSlot={handleUpdateHeaderSlot}
                 onUpdatePeripheralSlot={handleUpdatePeripheralSlot}
                 onSetAllSlots={handleSetAllSlots}
+                onResetDefaults={handleResetDefaults}
               />
             </div>
           </div>

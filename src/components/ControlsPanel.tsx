@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Palette, Sliders, Cpu } from 'lucide-react';
+import { Clock, Palette, Sliders, Cpu, RotateCcw } from 'lucide-react';
 import {
   DataColorMode,
   HeaderSlotConfig,
@@ -12,9 +12,11 @@ import {
   AOD_BRIGHTNESS_OPTIONS,
   DATE_FORMAT_OPTIONS,
   DateFormatMode,
-  IconName,
+  IDLE_DIM_OPTIONS,
   LAMP_PRESETS,
   LampPresetKey,
+  TIME_FORMAT_OPTIONS,
+  TimeFormatMode,
   TUBE_L,
   WIDGET_METRICS,
   formatDisplayDate,
@@ -26,10 +28,18 @@ interface ControlsPanelProps {
   onPowerModeChange: (mode: WatchPowerMode) => void;
   activeBrightness: number;
   onActiveBrightnessChange: (factor: number) => void;
+  idleDimMode: number;
+  onIdleDimModeChange: (mode: number) => void;
+  wakeAnim: boolean;
+  onWakeAnimChange: (val: boolean) => void;
   aodBrightness: number;
   onAodBrightnessChange: (factor: number) => void;
   aodDndDim: boolean;
   onAodDndDimChange: (val: boolean) => void;
+  dndActive: boolean;
+  onDndActiveChange: (val: boolean) => void;
+  aodBurnInShift: boolean;
+  onAodBurnInShiftChange: (val: boolean) => void;
   dataColorMode: DataColorMode;
   onDataColorModeChange: (mode: DataColorMode) => void;
   lampHex: string;
@@ -38,8 +48,9 @@ interface ControlsPanelProps {
   onUseLiveClockChange: (live: boolean) => void;
   manualTime: string;
   onManualTimeChange: (hhmm: string) => void;
+  timeFormat: TimeFormatMode;
+  onTimeFormatChange: (fmt: TimeFormatMode) => void;
   use24Hour: boolean;
-  onUse24HourChange: (val: boolean) => void;
   leadingZero: boolean;
   onLeadingZeroChange: (val: boolean) => void;
   dateFormat: DateFormatMode;
@@ -68,6 +79,7 @@ interface ControlsPanelProps {
     patch: Partial<SlotConfig>
   ) => void;
   onSetAllSlots: (target: 'active' | 'aod', enabled: boolean) => void;
+  onResetDefaults: () => void;
 }
 
 export const ControlsPanel: React.FC<ControlsPanelProps> = ({
@@ -75,10 +87,18 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onPowerModeChange,
   activeBrightness,
   onActiveBrightnessChange,
+  idleDimMode,
+  onIdleDimModeChange,
+  wakeAnim,
+  onWakeAnimChange,
   aodBrightness,
   onAodBrightnessChange,
   aodDndDim,
   onAodDndDimChange,
+  dndActive,
+  onDndActiveChange,
+  aodBurnInShift,
+  onAodBurnInShiftChange,
   dataColorMode,
   onDataColorModeChange,
   lampHex,
@@ -87,8 +107,9 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onUseLiveClockChange,
   manualTime,
   onManualTimeChange,
+  timeFormat,
+  onTimeFormatChange,
   use24Hour,
-  onUse24HourChange,
   leadingZero,
   onLeadingZeroChange,
   dateFormat,
@@ -109,9 +130,11 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onUpdateHeaderSlot,
   onUpdatePeripheralSlot,
   onSetAllSlots,
+  onResetDefaults,
 }) => {
   const editingTarget: 'active' | 'aod' = slotEditorTarget;
   const currentSlots = editingTarget === 'aod' ? aodSlots : activeSlots;
+  const effectiveDndDim = aodDndDim && dndActive;
 
   const anySlotOn =
     currentSlots.headerLeft.enabled ||
@@ -191,7 +214,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           >
             <div className="text-xs font-semibold">Always On (AOD)</div>
             <div className="text-[11px] font-mono-nixie text-zinc-500">
-              {aodDndDim ? '35% DND' : `${Math.round(aodBrightness * 100)}% Glow`} · &lt;6%
+              {effectiveDndDim ? '35% DND' : `${Math.round(aodBrightness * 100)}% Glow`} · &lt;6%
             </div>
           </button>
         </div>
@@ -226,7 +249,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           <div className="flex items-center justify-between text-[11px] text-zinc-400">
             <span>AOD Brightness</span>
             <span className="font-mono-nixie text-zinc-300">
-              {aodDndDim ? '35% (DND)' : `${Math.round(aodBrightness * 100)}%`}
+              {effectiveDndDim ? '35% (DND)' : `${Math.round(aodBrightness * 100)}%`}
             </span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
@@ -250,25 +273,34 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-1 text-xs text-zinc-300 gap-3">
+        <div className="flex flex-wrap items-center justify-between pt-1 text-xs text-zinc-300 gap-x-3 gap-y-2">
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
-            <Cpu className="w-3.5 h-3.5 text-zinc-400" />
-            <span>Dial Texture</span>
-            <input
-              type="checkbox"
-              checked={showDialBackdrop}
-              onChange={(e) => onShowDialBackdropChange(e.target.checked)}
-              className="accent-orange-500 rounded ml-1"
-            />
-          </label>
-          <label className="inline-flex items-center gap-1.5 cursor-pointer">
-            <span>DND Auto-Dim</span>
             <input
               type="checkbox"
               checked={aodDndDim}
               onChange={(e) => onAodDndDimChange(e.target.checked)}
               className="accent-orange-500 rounded"
             />
+            <span>DND Auto-Dim</span>
+          </label>
+          <label className={`inline-flex items-center gap-1.5 ${aodDndDim ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>
+            <input
+              type="checkbox"
+              checked={dndActive}
+              disabled={!aodDndDim}
+              onChange={(e) => onDndActiveChange(e.target.checked)}
+              className="accent-orange-500 rounded"
+            />
+            <span>Test DND</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={aodBurnInShift}
+              onChange={(e) => onAodBurnInShiftChange(e.target.checked)}
+              className="accent-orange-500 rounded"
+            />
+            <span>Burn-in Pixel Shift</span>
           </label>
         </div>
       </section>
@@ -404,17 +436,61 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            <span>Idle Auto-Dim</span>
+            <span className="font-mono-nixie text-zinc-300">
+              {IDLE_DIM_OPTIONS.find((o) => o.id === idleDimMode)?.label ?? '8s Fade'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {IDLE_DIM_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onIdleDimModeChange(opt.id)}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer whitespace-nowrap ${
+                  idleDimMode === opt.id
+                    ? 'bg-zinc-900 border-zinc-500 text-zinc-100'
+                    : 'bg-[#090b0f] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1 text-xs text-zinc-300">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <Cpu className="w-3.5 h-3.5 text-zinc-400" />
             <input
               type="checkbox"
-              checked={use24Hour}
-              onChange={(e) => onUse24HourChange(e.target.checked)}
+              checked={showDialBackdrop}
+              onChange={(e) => onShowDialBackdropChange(e.target.checked)}
               className="accent-orange-500 rounded"
             />
-            24-Hour
+            <span>Dial Background</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={wakeAnim}
+              onChange={(e) => onWakeAnimChange(e.target.checked)}
+              className="accent-orange-500 rounded"
+            />
+            <span>Smooth Transitions</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={colonBlink}
+              onChange={(e) => onColonBlinkChange(e.target.checked)}
+              className="accent-orange-500 rounded"
+            />
+            <span>Seconds Colon (1 Hz)</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
               checked={leadingZero}
@@ -423,18 +499,24 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
             />
             <span>Leading Zero ({leadingZero ? '09:05' : '9:05'})</span>
           </label>
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={colonBlink}
-              onChange={(e) => onColonBlinkChange(e.target.checked)}
-              className="accent-orange-500 rounded"
-            />
-            Blinking Colon
-          </label>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1 text-xs text-zinc-300">
+          <span className="text-zinc-400">Time Format</span>
+          <select
+            value={timeFormat}
+            onChange={(e) => onTimeFormatChange(e.target.value as TimeFormatMode)}
+            className="px-2 py-1 rounded bg-[#090b0f] border border-zinc-800 text-[11px] text-zinc-200"
+          >
+            {TIME_FORMAT_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.id === 'system' ? `System (${use24Hour ? '24h' : '12h'})` : opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 text-xs text-zinc-300">
           <span className="text-zinc-400">Date Format</span>
           <select
             value={dateFormat}
@@ -716,6 +798,17 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           })}
         </div>
       </section>
+
+      <div className="pt-4 border-t border-zinc-800/70">
+        <button
+          type="button"
+          onClick={onResetDefaults}
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-zinc-100 transition cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Reset Defaults
+        </button>
+      </div>
     </div>
   );
 };

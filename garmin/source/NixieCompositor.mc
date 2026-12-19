@@ -4,6 +4,7 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 class NixieCompositor {
+    public static const CANVAS_SIZE as Number = 454;
     public static const BLOCK_X as Number = 39;
     public static const BLOCK_Y as Number = 142;
     public static const BLOCK_W as Number = 376;
@@ -119,20 +120,24 @@ class NixieCompositor {
         _lastStateMask = -1;
     }
 
-    public function drawDialBackdrop(dc as Dc, settings as NixieSettings) as Void {
+    public function drawDialBackdrop(dc as Dc, settings as NixieSettings, ox as Number, oy as Number) as Void {
         if (!settings.showDialBackdrop) {
             _dialBgRef = null;
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
             return;
         }
+        if (ox > 0 || oy > 0) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.clear();
+        }
         if (_dialBgRef == null) {
             _dialBgRef = WatchUi.loadResource(Rez.Drawables.dial_bg_l) as BitmapReference;
         }
-        dc.drawBitmap(0, 0, _dialBgRef as BitmapReference);
+        dc.drawBitmap(ox, oy, _dialBgRef as BitmapReference);
     }
 
-    public function drawActiveTime(dc as Dc, t as System.ClockTime, settings as NixieSettings) as Void {
+    public function drawActiveTime(dc as Dc, t as System.ClockTime, settings as NixieSettings, ox as Number, oy as Number) as Void {
         computeDigits(t, settings);
         // Bits: [0]=colonBlink, [1]=backdrop, [2..6]=lampColor(0..17), [7..10]=d3, [11..14]=d2, [15..18]=d1, [19..22]=d0+1
         var stateMask =
@@ -168,14 +173,14 @@ class NixieCompositor {
                     composeTubesAt(bmp.getDc(), 0, 0, settings);
                     _dirty = false;
                 }
-                dc.drawBitmap(BLOCK_X, BLOCK_Y, bmp);
+                dc.drawBitmap(BLOCK_X + ox, BLOCK_Y + oy, bmp);
             } else {
                 _bufRef = null;
-                composeTubesAt(dc, BLOCK_X, BLOCK_Y, settings);
+                composeTubesAt(dc, BLOCK_X + ox, BLOCK_Y + oy, settings);
             }
         } catch (e instanceof Lang.Exception) {
             _bufRef = null;
-            composeTubesAt(dc, BLOCK_X, BLOCK_Y, settings);
+            composeTubesAt(dc, BLOCK_X + ox, BLOCK_Y + oy, settings);
         }
 
         if (settings.colonBlink) {
@@ -186,8 +191,8 @@ class NixieCompositor {
                 if (_colonRef == null) {
                     _colonRef = WatchUi.loadResource(Rez.Drawables.colon_l) as BitmapReference;
                 }
-                var cx = BLOCK_X + LOCAL_COLON_X;
-                var cy = BLOCK_Y + WIN_Y;
+                var cx = BLOCK_X + LOCAL_COLON_X + ox;
+                var cy = BLOCK_Y + WIN_Y + oy;
                 dc.drawBitmap2(cx, cy, _glowColonRef as BitmapReference, settings.lampTintOpts);
                 dc.drawBitmap2(cx, cy, _colonRef as BitmapReference, settings.digitTintOpts);
             }

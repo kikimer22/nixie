@@ -41,6 +41,8 @@ class NixieView extends WatchUi.WatchFace {
     private var _opaqueBlackArgb as Number = 0;
     private var _lastScrimAlpha as Number = -1;
     private var _lastScrimArgb as Number = 0;
+    private var _originX as Number = 0;
+    private var _originY as Number = 0;
 
     public function initialize(settings as NixieSettings, data as DataService) {
         WatchFace.initialize();
@@ -54,6 +56,7 @@ class NixieView extends WatchUi.WatchFace {
     }
 
     public function onLayout(dc as Dc) as Void {
+        updateViewportOrigin(dc);
         if (_font == null) {
             _font = WatchUi.loadResource(Rez.Fonts.nixie_22) as FontResource;
         }
@@ -107,9 +110,8 @@ class NixieView extends WatchUi.WatchFace {
         _data.setSleeping(false, _settings);
         _data.refreshOnWake(_settings);
 
-        if (_settings.wakeAnim) {
+        if (_settings.wakeAnim && startAnimTimer(false, WAKE_FRAME_MS)) {
             _wakeStep = 0;
-            startAnimTimer(false, WAKE_FRAME_MS);
         } else {
             stopAnimTimer();
             _wakeStep = WAKE_STEPS;
@@ -144,6 +146,7 @@ class NixieView extends WatchUi.WatchFace {
 
     public function onUpdate(dc as Dc) as Void {
         dc.clearClip();
+        updateViewportOrigin(dc);
         if (syncDisplayPowerState()) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
@@ -177,9 +180,9 @@ class NixieView extends WatchUi.WatchFace {
                 dx = offset[0];
                 dy = offset[1];
             }
-            _compositor.drawAodTime(dc, clock, _settings, dx, dy, 1.0f);
-            _header.draw(dc, font, _settings, _data, true, dx, dy, 1.0f);
-            _widgets.draw(dc, font, _settings, _data, true, dx, dy, 1.0f);
+            _compositor.drawAodTime(dc, clock, _settings, _originX + dx, _originY + dy, 1.0f);
+            _header.draw(dc, font, _settings, _data, true, _originX + dx, _originY + dy, 1.0f);
+            _widgets.draw(dc, font, _settings, _data, true, _originX + dx, _originY + dy, 1.0f);
             return;
         }
 
@@ -190,19 +193,17 @@ class NixieView extends WatchUi.WatchFace {
                 _activeElapsedSec += 1;
                 var dimTrigger = _settings.getIdleDimSec();
                 if (dimTrigger > 0 && _activeElapsedSec >= dimTrigger) {
-                    if (_settings.wakeAnim) {
-                        startAnimTimer(true, DIM_FRAME_MS);
-                    } else {
+                    if (!_settings.wakeAnim || !startAnimTimer(true, DIM_FRAME_MS)) {
                         _dimStep = DIM_STEPS;
                     }
                 }
             }
         }
 
-        _compositor.drawDialBackdrop(dc, _settings);
-        _compositor.drawActiveTime(dc, clock, _settings);
-        _header.draw(dc, font, _settings, _data, false, 0, 0, 1.0f);
-        _widgets.draw(dc, font, _settings, _data, false, 0, 0, 1.0f);
+        _compositor.drawDialBackdrop(dc, _settings, _originX, _originY);
+        _compositor.drawActiveTime(dc, clock, _settings, _originX, _originY);
+        _header.draw(dc, font, _settings, _data, false, _originX, _originY, 1.0f);
+        _widgets.draw(dc, font, _settings, _data, false, _originX, _originY, 1.0f);
 
         // Combine wake scrim, user active brightness veil, and smooth idle backlight fade
         var scrimAlpha = _settings.activeDialScrimAlpha;
@@ -234,19 +235,18 @@ class NixieView extends WatchUi.WatchFace {
         if (_wakeStep < WAKE_STEPS) {
             var aodFade = WAKE_AOD_FADES[_wakeStep];
             if (aodFade > 0.01f) {
-                _compositor.drawAodTime(dc, clock, _settings, 0, 0, aodFade);
-                _header.draw(dc, font, _settings, _data, true, 0, 0, aodFade);
-                _widgets.draw(dc, font, _settings, _data, true, 0, 0, aodFade);
+                _compositor.drawAodTime(dc, clock, _settings, _originX, _originY, aodFade);
+                _header.draw(dc, font, _settings, _data, true, _originX, _originY, aodFade);
+                _widgets.draw(dc, font, _settings, _data, true, _originX, _originY, aodFade);
             }
         }
     }
 
     public function onAnimTick() as Void {
-        if (_isSleeping) {
+        if (_isSleeping || (_hasDisplayMode && System.getDisplayMode() != System.DISPLAY_MODE_HIGH_POWER)) {
             stopAnimTimer();
             _wakeStep = WAKE_STEPS;
             _dimStep = 0;
-            _isDimming = false;
             return;
         }
         if (_isDimming) {
@@ -292,45 +292,64 @@ class NixieView extends WatchUi.WatchFace {
             _sleepStartMin = (nowClock.hour * 60) + nowClock.min;
             _data.setSleeping(true, _settings);
         } else if (mode == System.DISPLAY_MODE_HIGH_POWER && _isSleeping) {
+            stopAnimTimer();
             _isSleeping = false;
             _sleepStartMin = -1;
             _activeElapsedSec = 0;
             _lastActiveClockSec = -1;
             _dimStep = 0;
-            _isDimming = false;
+            _wakeStep = WAKE_STEPS;
             _settings.refreshDeviceSettings();
             _data.setSleeping(false, _settings);
             _data.refreshOnWake(_settings);
-            if (_settings.wakeAnim) {
-                _wakeStep = 0;
-                startAnimTimer(false, WAKE_FRAME_MS);
-            } else {
-                stopAnimTimer();
-                _wakeStep = WAKE_STEPS;
-            }
         }
         return false;
     }
 
+    public function getOriginY() as Number {
+        return _originY;
+    }
+
     public function getMetricAt(x as Number, y as Number) as Number {
-        var headerHit = _header.hitTest(x, y, _settings);
+        var lx = x - _originX;
+        var ly = y - _originY;
+        var headerHit = _header.hitTest(lx, ly, _settings);
         if (headerHit > NixieSettings.METRIC_OFF) {
             return headerHit;
         }
-        return _widgets.hitTest(x, y, _settings);
+        return _widgets.hitTest(lx, ly, _settings);
     }
 
-    private function startAnimTimer(isDimming as Boolean, frameMs as Number) as Void {
+    private function updateViewportOrigin(dc as Dc) as Void {
+        _originX = (dc.getWidth() - NixieCompositor.CANVAS_SIZE) / 2;
+        _originY = (dc.getHeight() - NixieCompositor.CANVAS_SIZE) / 2;
+    }
+
+    private function startAnimTimer(isDimming as Boolean, frameMs as Number) as Boolean {
         stopAnimTimer();
-        _isDimming = isDimming;
-        _animTimer = new Timer.Timer();
-        (_animTimer as Timer.Timer).start(method(:onAnimTick), frameMs, true);
+        if (_isSleeping || (_hasDisplayMode && System.getDisplayMode() != System.DISPLAY_MODE_HIGH_POWER)) {
+            return false;
+        }
+        try {
+            if (_animTimer == null) {
+                _animTimer = new Timer.Timer();
+            }
+            _isDimming = isDimming;
+            (_animTimer as Timer.Timer).start(method(:onAnimTick), frameMs, true);
+            return true;
+        } catch (e instanceof Lang.Exception) {
+            stopAnimTimer();
+            return false;
+        }
     }
 
     private function stopAnimTimer() as Void {
         if (_animTimer != null) {
-            (_animTimer as Timer.Timer).stop();
-            _animTimer = null;
+            try {
+                (_animTimer as Timer.Timer).stop();
+            } catch (e instanceof Lang.Exception) {
+            }
         }
+        _isDimming = false;
     }
 }

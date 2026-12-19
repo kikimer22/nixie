@@ -81,7 +81,6 @@ export interface WatchRenderOptions {
   idleDimMix?: number;
   dataColorMode?: DataColorMode;
   showSafeGuides: boolean;
-  showSystemOverlay?: boolean;
   useGarminApproxGlow: boolean;
   activeSlots: WatchSlotSet;
   aodSlots: WatchSlotSet;
@@ -795,49 +794,6 @@ function drawGarminAodWidgets(
   ctx.restore();
 }
 
-function drawGarminTopDrawerOverlay(ctx: CanvasRenderingContext2D): void {
-  const [cx] = GARMIN_CENTER;
-  ctx.save();
-
-  // Translucent dark Garmin pull-down handle / lock & flashlight top control pill (y=6..30)
-  ctx.fillStyle = 'rgba(24, 27, 34, 0.90)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(cx - 46, 5, 92, 24, 12);
-  ctx.fill();
-  ctx.stroke();
-
-  // Flashlight cone cue (left)
-  ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(cx - 28, 12, 7, 10, 1.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx - 29, 12);
-  ctx.lineTo(cx - 20, 12);
-  ctx.moveTo(cx - 26, 9);
-  ctx.lineTo(cx - 23, 9);
-  ctx.stroke();
-
-  // Center pull-down grab pill
-  ctx.fillStyle = 'rgba(161, 161, 170, 0.55)';
-  ctx.beginPath();
-  ctx.roundRect(cx - 8, 15, 16, 3, 1.5);
-  ctx.fill();
-
-  // Screen lock padlock cue (right)
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.95)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx + 24.5, 13.5, 3, Math.PI, 0);
-  ctx.stroke();
-  ctx.strokeRect(cx + 20.5, 14, 8, 6.5);
-
-  ctx.restore();
-}
-
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
@@ -1079,10 +1035,6 @@ export function renderGarminPreview(
   if (scrimAlpha > 0.005 && t > 0.05) {
     ctx.fillStyle = `rgba(0, 0, 0, ${scrimAlpha * t})`;
     ctx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
-  }
-
-  if (options.showSystemOverlay) {
-    drawGarminTopDrawerOverlay(ctx);
   }
 
   ctx.restore();

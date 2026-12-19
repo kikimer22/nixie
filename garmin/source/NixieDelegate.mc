@@ -17,7 +17,7 @@ class NixieDelegate extends WatchUi.WatchFaceDelegate {
         if (coords.size() < 2) {
             return _view.wakeIdleDim();
         }
-        if (coords[1] < 34) {
+        if (coords[1] < (34 + _view.getOriginY())) {
             _view.wakeIdleDim();
             return false;
         }
