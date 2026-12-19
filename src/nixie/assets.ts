@@ -86,7 +86,7 @@ function parseBMFont(fntText: string, atlas: HTMLImageElement): BMFontData {
   return { lineHeight, scaleW, scaleH, atlas, chars };
 }
 
-const ASSET_REV = 'v18exo2font';
+const ASSET_REV = 'v21garminicons';
 let bundlePromise: Promise<NixieAssetBundle> | null = null;
 
 export function loadNixieAssets(): Promise<NixieAssetBundle> {

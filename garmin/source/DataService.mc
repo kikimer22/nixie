@@ -34,30 +34,55 @@ class DataService {
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     ];
+    private static const SENTINEL as Number = -999999;
 
     private var _subscribedIds as Dictionary<Number, Complications.Id>;
+    private var _subMetrics as Array<Number>;
+    private var _subIds as Array<Complications.Id>;
     private var _compValues as Dictionary<Number, Object?>;
     private var _hrCompId as Complications.Id? = null;
     private var _hrSubscribed as Boolean = false;
     private var _frameActivityInfo as ActivityMonitor.Info? = null;
-    private var _snapshot as MetricSnapshot;
+    private var _snapshots as Array<MetricSnapshot>;
+    private var _cachedKeys as Array<Number>;
+    private var _cachedGoals as Array<Number>;
     private var _isSleeping as Boolean = false;
     private var _hasComplications as Boolean = false;
     private var _cachedDateMinute as Number = -1;
     private var _cachedDateFmt as Number = -1;
-    private var _cachedDateStr as String = "";
+    private var _cachedTempKey as Number = SENTINEL;
     private var _lastWeatherSec as Number = -1;
+    private var _weatherRetrySec as Number = 300;
     private var _cachedWeatherTempC as Float? = null;
 
     public function initialize() {
         _subscribedIds = {} as Dictionary<Number, Complications.Id>;
+        _subMetrics = [] as Array<Number>;
+        _subIds = [] as Array<Complications.Id>;
         _compValues = {} as Dictionary<Number, Object?>;
-        _snapshot = new MetricSnapshot();
+        _snapshots = new Array<MetricSnapshot>[10];
+        _cachedKeys = new Array<Number>[10];
+        _cachedGoals = new Array<Number>[10];
+        for (var i = 0; i < 10; i++) {
+            _snapshots[i] = new MetricSnapshot();
+            _cachedKeys[i] = SENTINEL;
+            _cachedGoals[i] = SENTINEL;
+        }
         _hasComplications = (Toybox has :Complications);
     }
 
     public function beginFrame() as Void {
         _frameActivityInfo = null;
+    }
+
+    public function invalidateCaches() as Void {
+        _frameActivityInfo = null;
+        _cachedDateMinute = -1;
+        _cachedTempKey = SENTINEL;
+        for (var i = 0; i < 10; i++) {
+            _cachedKeys[i] = SENTINEL;
+            _cachedGoals[i] = SENTINEL;
+        }
     }
 
     public function initComplications(settings as NixieSettings) as Void {
@@ -95,6 +120,7 @@ class DataService {
                 }
                 _subscribedIds.remove(k);
                 _compValues.remove(k);
+                _cachedKeys[k] = SENTINEL;
             }
         }
 
@@ -107,11 +133,24 @@ class DataService {
                         var id = new Complications.Id(compType);
                         var comp = Complications.getComplication(id);
                         _compValues[metric] = comp.value;
+                        _cachedKeys[metric] = SENTINEL;
                         Complications.subscribeToUpdates(id);
                         _subscribedIds[metric] = id;
                     } catch (e instanceof Lang.Exception) {
                     }
                 }
+            }
+        }
+
+        _subMetrics = [] as Array<Number>;
+        _subIds = [] as Array<Complications.Id>;
+        var rebuiltKeys = _subscribedIds.keys();
+        for (var i = 0; i < rebuiltKeys.size(); i++) {
+            var rk = rebuiltKeys[i];
+            var rid = _subscribedIds[rk];
+            if (rid != null) {
+                _subMetrics.add(rk);
+                _subIds.add(rid);
             }
         }
 
@@ -123,6 +162,43 @@ class DataService {
         syncHeartRateSubscription(settings);
     }
 
+    public function refreshOnWake(settings as NixieSettings) as Void {
+        _frameActivityInfo = null;
+        if (_hasComplications) {
+            var count = _subMetrics.size();
+            for (var i = 0; i < count; i++) {
+                var metric = _subMetrics[i];
+                var subId = _subIds[i];
+                try {
+                    var comp = Complications.getComplication(subId);
+                    var prevVal = _compValues[metric];
+                    if (!valuesEqual(prevVal, comp.value)) {
+                        _compValues[metric] = comp.value;
+                        _cachedKeys[metric] = SENTINEL;
+                        if (metric == NixieSettings.METRIC_TEMP) {
+                            _cachedTempKey = SENTINEL;
+                        }
+                    }
+                } catch (e instanceof Lang.Exception) {
+                }
+            }
+            if (_hrSubscribed && _hrCompId != null) {
+                try {
+                    var hrComp = Complications.getComplication(_hrCompId as Complications.Id);
+                    var prevHr = _compValues[NixieSettings.METRIC_HEART];
+                    if (!valuesEqual(prevHr, hrComp.value)) {
+                        _compValues[NixieSettings.METRIC_HEART] = hrComp.value;
+                        _cachedKeys[NixieSettings.METRIC_HEART] = SENTINEL;
+                    }
+                } catch (e instanceof Lang.Exception) {
+                }
+            }
+        }
+        if ((Time.now().value() - _lastWeatherSec) >= _weatherRetrySec) {
+            _lastWeatherSec = -1;
+        }
+    }
+
     public function dispose() as Void {
         if (_hasComplications) {
             try {
@@ -131,35 +207,49 @@ class DataService {
             }
         }
         _subscribedIds = {} as Dictionary<Number, Complications.Id>;
+        _subMetrics = [] as Array<Number>;
+        _subIds = [] as Array<Complications.Id>;
+        _compValues = {} as Dictionary<Number, Object?>;
+        _hrCompId = null;
         _hrSubscribed = false;
     }
 
     public function onComplicationChanged(id as Complications.Id) as Void {
-        var matched = false;
+        var changed = false;
         if (_hrSubscribed && _hrCompId != null && (_hrCompId as Complications.Id).equals(id)) {
             try {
                 var hrComp = Complications.getComplication(id);
-                _compValues[NixieSettings.METRIC_HEART] = hrComp.value;
-                matched = true;
+                var prevHr = _compValues[NixieSettings.METRIC_HEART];
+                if (!valuesEqual(prevHr, hrComp.value)) {
+                    _compValues[NixieSettings.METRIC_HEART] = hrComp.value;
+                    _cachedKeys[NixieSettings.METRIC_HEART] = SENTINEL;
+                    changed = true;
+                }
             } catch (e instanceof Lang.Exception) {
             }
         } else {
-            var keys = _subscribedIds.keys();
-            for (var i = 0; i < keys.size(); i++) {
-                var metric = keys[i];
-                var subId = _subscribedIds[metric];
-                if (subId != null && subId.equals(id)) {
+            var count = _subMetrics.size();
+            for (var i = 0; i < count; i++) {
+                if (_subIds[i].equals(id)) {
+                    var metric = _subMetrics[i];
                     try {
                         var comp = Complications.getComplication(id);
-                        _compValues[metric] = comp.value;
-                        matched = true;
+                        var prevVal = _compValues[metric];
+                        if (!valuesEqual(prevVal, comp.value)) {
+                            _compValues[metric] = comp.value;
+                            _cachedKeys[metric] = SENTINEL;
+                            if (metric == NixieSettings.METRIC_TEMP) {
+                                _cachedTempKey = SENTINEL;
+                            }
+                            changed = true;
+                        }
                     } catch (e instanceof Lang.Exception) {
                     }
                     break;
                 }
             }
         }
-        if (matched && !_isSleeping) {
+        if (changed && !_isSleeping) {
             WatchUi.requestUpdate();
         }
     }
@@ -177,6 +267,7 @@ class DataService {
                 var id = _hrCompId as Complications.Id;
                 var comp = Complications.getComplication(id);
                 _compValues[NixieSettings.METRIC_HEART] = comp.value;
+                _cachedKeys[NixieSettings.METRIC_HEART] = SENTINEL;
                 Complications.subscribeToUpdates(id);
                 _hrSubscribed = true;
             } catch (e instanceof Lang.Exception) {
@@ -244,61 +335,93 @@ class DataService {
             return readTemperature(settings.isStatuteTemp);
         }
         if (metric == NixieSettings.METRIC_DATE) {
-            return readDate(settings.dateFormat);
+            return readDate(settings.getEffectiveDateFormat());
         }
-        _snapshot.set("", 0.0f, false);
-        return _snapshot;
+        _snapshots[0].set("", 0.0f, false);
+        return _snapshots[0];
     }
 
     private function readSteps() as MetricSnapshot {
+        var idx = NixieSettings.METRIC_STEPS;
+        var snap = _snapshots[idx];
         var info = getActivityInfoCached();
         var steps = info.steps;
         var goal = info.stepGoal;
-        if (steps != null) {
-            var g = (goal != null && goal > 0) ? goal.toFloat() : 10000.0f;
-            _snapshot.set(steps.toString(), steps.toFloat() / g, true);
-        } else {
-            _snapshot.set("--", 0.0f, true);
+        var gInt = (goal != null && goal > 0) ? goal : 10000;
+        var sKey = (steps != null) ? steps : -1;
+        if (sKey == _cachedKeys[idx] && gInt == _cachedGoals[idx]) {
+            return snap;
         }
-        return _snapshot;
+        _cachedKeys[idx] = sKey;
+        _cachedGoals[idx] = gInt;
+        if (steps != null) {
+            snap.set(steps.toString(), steps.toFloat() / gInt.toFloat(), true);
+        } else {
+            snap.set("--", 0.0f, true);
+        }
+        return snap;
     }
 
     private function readBattery() as MetricSnapshot {
+        var idx = NixieSettings.METRIC_BATTERY;
+        var snap = _snapshots[idx];
         var bat = System.getSystemStats().battery;
         var pct = (bat + 0.5f).toNumber();
         if (pct < 0) { pct = 0; }
         if (pct > 100) { pct = 100; }
-        _snapshot.set(pct.toString() + "%", bat / 100.0f, true);
-        return _snapshot;
+        if (pct == _cachedKeys[idx]) {
+            return snap;
+        }
+        _cachedKeys[idx] = pct;
+        snap.set(pct.toString() + "%", bat / 100.0f, true);
+        return snap;
     }
 
     private function readPercentComplication(metric as Number) as MetricSnapshot {
+        var snap = _snapshots[metric];
         var val = toFloatOrNull(_compValues[metric]);
+        var n = -1;
         if (val != null) {
-            var n = (val + 0.5f).toNumber();
+            n = (val + 0.5f).toNumber();
             if (n < 0) { n = 0; }
             if (n > 100) { n = 100; }
-            _snapshot.set(n.toString(), n.toFloat() / 100.0f, true);
-        } else {
-            _snapshot.set("--", 0.0f, true);
         }
-        return _snapshot;
+        if (n == _cachedKeys[metric]) {
+            return snap;
+        }
+        _cachedKeys[metric] = n;
+        if (n >= 0) {
+            snap.set(n.toString(), n.toFloat() / 100.0f, true);
+        } else {
+            snap.set("--", 0.0f, true);
+        }
+        return snap;
     }
 
     private function readFloors() as MetricSnapshot {
+        var idx = NixieSettings.METRIC_FLOORS;
+        var snap = _snapshots[idx];
         var info = getActivityInfoCached();
         var floors = (info has :floorsClimbed) ? info.floorsClimbed : null;
         var goal = (info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
-        if (floors != null) {
-            var g = (goal != null && goal > 0) ? goal.toFloat() : 10.0f;
-            _snapshot.set(floors.toString(), floors.toFloat() / g, true);
-        } else {
-            _snapshot.set("--", 0.0f, true);
+        var gInt = (goal != null && goal > 0) ? goal : 10;
+        var fKey = (floors != null) ? floors : -1;
+        if (fKey == _cachedKeys[idx] && gInt == _cachedGoals[idx]) {
+            return snap;
         }
-        return _snapshot;
+        _cachedKeys[idx] = fKey;
+        _cachedGoals[idx] = gInt;
+        if (floors != null) {
+            snap.set(floors.toString(), floors.toFloat() / gInt.toFloat(), true);
+        } else {
+            snap.set("--", 0.0f, true);
+        }
+        return snap;
     }
 
     private function readActiveMinutes() as MetricSnapshot {
+        var idx = NixieSettings.METRIC_ACTIVE_MIN;
+        var snap = _snapshots[idx];
         var info = getActivityInfoCached();
         var mins = null;
         var week = info.activeMinutesWeek;
@@ -306,19 +429,27 @@ class DataService {
             mins = week.total;
         }
         var goal = info.activeMinutesWeekGoal;
-        if (mins != null) {
-            var g = (goal != null && goal > 0) ? goal.toFloat() : 150.0f;
-            _snapshot.set(mins.toString(), mins.toFloat() / g, true);
-        } else {
-            _snapshot.set("--", 0.0f, true);
+        var gInt = (goal != null && goal > 0) ? goal : 150;
+        var mKey = (mins != null) ? mins : -1;
+        if (mKey == _cachedKeys[idx] && gInt == _cachedGoals[idx]) {
+            return snap;
         }
-        return _snapshot;
+        _cachedKeys[idx] = mKey;
+        _cachedGoals[idx] = gInt;
+        if (mins != null) {
+            snap.set(mins.toString(), mins.toFloat() / gInt.toFloat(), true);
+        } else {
+            snap.set("--", 0.0f, true);
+        }
+        return snap;
     }
 
     private function readHeartRate() as MetricSnapshot {
+        var idx = NixieSettings.METRIC_HEART;
+        var snap = _snapshots[idx];
         var hr = null;
         if (_hrSubscribed) {
-            hr = toNumberOrNull(_compValues[NixieSettings.METRIC_HEART]);
+            hr = toNumberOrNull(_compValues[idx]);
         } else if (_hasComplications) {
             try {
                 if (_hrCompId == null) {
@@ -329,7 +460,7 @@ class DataService {
             } catch (e instanceof Lang.Exception) {
             }
         }
-        if (hr == null || hr <= 0) {
+        if ((hr == null || hr <= 0) && !_isSleeping) {
             var actInfo = Activity.getActivityInfo();
             if (actInfo != null) {
                 var actHr = actInfo.currentHeartRate;
@@ -338,27 +469,36 @@ class DataService {
                 }
             }
         }
-        if (hr != null && hr > 0 && hr != ActivityMonitor.INVALID_HR_SAMPLE) {
-            _snapshot.set(hr.toString(), 0.0f, false);
-        } else {
-            _snapshot.set("--", 0.0f, false);
+        var validHr = (hr != null && hr > 0 && hr != ActivityMonitor.INVALID_HR_SAMPLE) ? hr : -1;
+        if (validHr == _cachedKeys[idx]) {
+            return snap;
         }
-        return _snapshot;
+        _cachedKeys[idx] = validHr;
+        if (validHr > 0) {
+            snap.set(validHr.toString(), 0.0f, false);
+        } else {
+            snap.set("--", 0.0f, false);
+        }
+        return snap;
     }
 
     private function readTemperature(isStatuteTemp as Boolean) as MetricSnapshot {
-        var tempC = toFloatOrNull(_compValues[NixieSettings.METRIC_TEMP]);
+        var idx = NixieSettings.METRIC_TEMP;
+        var snap = _snapshots[idx];
+        var tempC = toFloatOrNull(_compValues[idx]);
         if (tempC == null && (Toybox has :Weather)) {
             var nowSec = Time.now().value();
-            if (_lastWeatherSec < 0 || (nowSec - _lastWeatherSec) >= 60) {
+            if (_lastWeatherSec < 0 || (nowSec - _lastWeatherSec) >= _weatherRetrySec) {
                 _lastWeatherSec = nowSec;
                 _cachedWeatherTempC = null;
+                _weatherRetrySec = 30;
                 try {
                     var cond = Weather.getCurrentConditions();
                     if (cond != null) {
                         var ct = cond.temperature;
                         if (ct != null) {
                             _cachedWeatherTempC = ct.toFloat();
+                            _weatherRetrySec = 300;
                         }
                     }
                 } catch (e instanceof Lang.Exception) {
@@ -366,56 +506,66 @@ class DataService {
             }
             tempC = _cachedWeatherTempC;
         }
-        var unit = isStatuteTemp ? "°F" : "°C";
+
+        var unitFlag = isStatuteTemp ? 1 : 0;
+        var rounded = SENTINEL;
         if (tempC != null) {
             var display = isStatuteTemp ? ((tempC * 9.0f / 5.0f) + 32.0f) : tempC;
-            var rounded = (display >= 0.0f) ? (display + 0.5f).toNumber() : (display - 0.5f).toNumber();
-            _snapshot.set(rounded.toString() + unit, 0.0f, false);
-        } else {
-            _snapshot.set("--" + unit, 0.0f, false);
+            rounded = (display >= 0.0f) ? (display + 0.5f).toNumber() : (display - 0.5f).toNumber();
         }
-        return _snapshot;
+        var cacheKey = (rounded == SENTINEL) ? (SENTINEL + unitFlag) : ((rounded * 2) + unitFlag);
+        if (cacheKey == _cachedTempKey) {
+            return snap;
+        }
+        _cachedTempKey = cacheKey;
+        var unit = isStatuteTemp ? "°F" : "°C";
+        if (rounded != SENTINEL) {
+            snap.set(rounded.toString() + unit, 0.0f, false);
+        } else {
+            snap.set("--" + unit, 0.0f, false);
+        }
+        return snap;
     }
 
     private function readDate(dateFormat as Number) as MetricSnapshot {
+        var idx = NixieSettings.METRIC_DATE;
+        var snap = _snapshots[idx];
         var now = Time.now();
         var minuteEpoch = now.value() / 60;
         if (minuteEpoch == _cachedDateMinute && dateFormat == _cachedDateFmt) {
-            _snapshot.set(_cachedDateStr, 0.0f, false);
-            return _snapshot;
+            return snap;
         }
 
         var med = Gregorian.info(now, Time.FORMAT_MEDIUM);
         var dayStr = med.day.toString();
         var formatted = "";
 
-        if (dateFormat == 0) {
+        if (dateFormat == 1) {
             var dowStr = "";
             if (med.day_of_week instanceof Lang.String) {
-                dowStr = Utf8Util.toUpper(med.day_of_week as String);
+                dowStr = Utf8Util.toUpperTrimmed(med.day_of_week as String, 3);
             } else {
                 var sh = Gregorian.info(now, Time.FORMAT_SHORT);
-                var idx = (sh.day_of_week as Number) - 1;
-                dowStr = (idx >= 0 && idx < 7) ? FALLBACK_DOW[idx] : "DAY";
+                var dowIdx = (sh.day_of_week as Number) - 1;
+                dowStr = (dowIdx >= 0 && dowIdx < 7) ? FALLBACK_DOW[dowIdx] : "DAY";
             }
             formatted = dowStr + " " + dayStr;
         } else {
             var monStr = "";
             if (med.month instanceof Lang.String) {
-                monStr = Utf8Util.toUpper(med.month as String);
+                monStr = Utf8Util.toUpperTrimmed(med.month as String, 3);
             } else {
                 var sh = Gregorian.info(now, Time.FORMAT_SHORT);
-                var idx = (sh.month as Number) - 1;
-                monStr = (idx >= 0 && idx < 12) ? FALLBACK_MON[idx] : "MON";
+                var monIdx = (sh.month as Number) - 1;
+                monStr = (monIdx >= 0 && monIdx < 12) ? FALLBACK_MON[monIdx] : "MON";
             }
-            formatted = (dateFormat == 1) ? (dayStr + " " + monStr) : (monStr + " " + dayStr);
+            formatted = (dateFormat == 2) ? (dayStr + " " + monStr) : (monStr + " " + dayStr);
         }
 
         _cachedDateMinute = minuteEpoch;
         _cachedDateFmt = dateFormat;
-        _cachedDateStr = formatted;
-        _snapshot.set(formatted, 0.0f, false);
-        return _snapshot;
+        snap.set(formatted, 0.0f, false);
+        return snap;
     }
 
     private function metricToComplicationType(metric as Number) as Complications.Type? {
@@ -455,5 +605,11 @@ class DataService {
             return (val as Double).toFloat();
         }
         return null;
+    }
+
+    private function valuesEqual(a as Object?, b as Object?) as Boolean {
+        if (a == null && b == null) { return true; }
+        if (a == null || b == null) { return false; }
+        return a.equals(b);
     }
 }

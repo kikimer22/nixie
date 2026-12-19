@@ -1,6 +1,16 @@
 # Nixie Pro
 
-Nixie Pro — проєкт Garmin watch face і браузерна студія для перегляду та перевірки його графіки. Студія показує макет і симулює Active/AOD, але не підключається до годинника й не замінює тестування у Connect IQ Simulator або на фізичному пристрої.
+Nixie Pro — циферблат для Garmin Connect IQ і браузерна студія для перегляду, налаштування та перевірки його графіки (**Spec v1.16**). Студія точно моделює Active/AOD, плавну анімацію пробудження, автозатухання підсвітки й burn-in орбіту, але не підключається до годинника й не замінює перевірку у Connect IQ Simulator або на фізичному пристрої.
+
+## Можливості (v1.16)
+
+- **18 акцентних кольорів із кольоровим прев’ю** (`NixieColorMenuItem` прямо на годиннику + палітра у студії та Connect Mobile).
+- **Яскравість і автономність:** `Active Brightness` (`60%` / `80%` / `100%`), `AOD Brightness` (`35%` / `55%` / `80%` дефолт / `100%`), `DND Auto-Dim` (до `35%`), плавний `Idle Auto-Dim` (`Off` / `5s` / `8s`) і `8`-кадрова анімація `Wake` (`280 мс`).
+- **Нульовий стрибок на AOD:** `[0, 0]`-заякорена 4-фазна burn-in орбіта працює лише в глибокому сні; пробудження й усі переходи завжди відцентровані в `(0, 0)`.
+- **Гнучкі слоти даних (Active + AOD):** 6 слотів (`Top Left`, `Top Right`, `Top Gauge`, `Bottom Gauge`, `Left Arc`, `Right Arc`). Дата та температура є повноцінними кастомними віджетами, підв’язаними під `Widget Accent`. Для кожного AOD-слота перша опція — `Same as Active` (`-1`, за замовчуванням), далі `Off` (`0`) та доступні метрики.
+- **Системний формат дати та зрозумілий ведучий нуль:** `Date Format: System` визначає порядок дня/місяця за мовою й `12h/24h` годинника (із можливістю змінити вручну); `Leading Zero (09:05)` / `No Leading Zero (9:05)`.
+- **Нативні іконки Garmin:** 27 чисто білих RGBA-масок (`24×24`, `18×18`, `20×20` AOD), зокрема оновлені **Body Battery** (силует людини з енергетичною аурою), **Stress** (силует людини з блискавкою) та **Intensity Minutes** (секундомір зі слідами руху).
+- **Сумісність із верхньою шторкою Garmin:** `Top Gauge` (`y = 58`, `r = 23`) залишає `35 px` чистого відступу зверху для іконок ліхтарика/замка та жесту шторки.
 
 ## Швидкий старт: вебстудія
 
@@ -13,124 +23,96 @@ npm run dev
 
 Відкрийте адресу, яку виведе Vite (типово `http://localhost:3000`). У студії є три вкладки:
 
-- **Watch Face** — прев’ю циферблата та керування часом, кольором, AOD і слотами.
+- **Watch Face** — прев’ю циферблата та керування часом, 18 кольорами, яскравістю Active/AOD, форматом дати й слотами.
 - **Layer Inspector** — перегляд окремих графічних шарів.
-- **Asset Verifier** — перевірка ресурсів і геометричних обмежень студії.
+- **Asset Verifier** — перевірка 64 ресурсів, геометрії, RGB565-фону та 4-фазної симуляції burn-in.
 
 Корисні команди:
 
 ```bash
-npm run lint    # перевірка TypeScript
-npm run build   # production-збірка вебстудії у dist/
-npm run preview # локальний перегляд production-збірки
+npx tsx --test src/nixie/spec.test.ts # модульні тести специфікації та геометрії
+npm run lint                          # перевірка TypeScript
+npm run build                         # production-збірка вебстудії у dist/
+npm run preview                       # локальний перегляд production-збірки
 ```
 
-У репозиторії також є `bun.lock`; за бажанням можна встановити залежності через `bun install` і запускати ті самі скрипти як `bun run dev`, `bun run lint` тощо.
+## Garmin: підготовка, збірка та експорт
 
-## Garmin: підготовка та збірка
+Для створення застосунку потрібні Connect IQ SDK (рекомендовано **9.3.0**), профілі цільових пристроїв та Garmin developer key (`garmin/developer_key.der`, виключений через `garmin/.gitignore`).
 
-Для створення застосунку потрібні Connect IQ SDK **9.3.0**, профіль цільового пристрою та Garmin developer key. Зберігайте ключ поза Git: стандартний шлях — `garmin/developer_key.der`, він виключений через `garmin/.gitignore`.
-
-Якщо ключа ще немає, його можна створити командою `Monkey C: Generate a Developer Key` з офіційного Garmin Monkey C extension у VS Code, а потім зберегти у вказаний шлях або передати шлях через `CONNECTIQ_DEVELOPER_KEY`. WebStorm запускає збірку, але не надає цю команду для генерації ключа.
-
-### Зібрати через термінал
-
-За замовчуванням скрипт знаходить SDK 9.3.0 у стандартному каталозі Garmin для macOS, використовує пристрій `fenix9pro47mm` і ключ `garmin/developer_key.der`:
+Скрипти автоматично знаходять найновіший встановлений `connectiq-sdk-mac-*` на macOS. За потреби шляхи й пристрій можна перевизначити змінними `CONNECTIQ_SDK`, `CONNECTIQ_SDK_ROOT`, `CONNECTIQ_DEVELOPER_KEY` та `CONNECTIQ_DEVICE`.
 
 ```bash
-bash garmin/build.sh
+bash garmin/build.sh          # збірка garmin/bin/NixiePro.prg для fenix9pro47mm (-l 3)
+bash garmin/run-simulator.sh  # збірка fenix9pro47mm_sim та запуск у Connect IQ Simulator
+bash garmin/export-iq.sh      # експорт релізного пакета (.iq) для Connect IQ Store
 ```
 
-За потреби параметри можна перевизначити змінними середовища. `CONNECTIQ_SDK` має вказувати на кореневу папку SDK, не на `bin/`:
+У `garmin/manifest.xml` заявлені моделі: `fenix9pro47mm`, `fenix9pro51mm`, `fenix8pro47mm` і `fenix847mm`. У WebStorm також доступна конфігурація **Garmin Build (fenix9pro47mm)** (`.run/Garmin Build.run.xml`).
 
-```bash
-CONNECTIQ_DEVICE=fenix8pro47mm \
-CONNECTIQ_SDK="/path/to/connectiq-sdk" \
-CONNECTIQ_DEVELOPER_KEY="/path/to/developer_key.der" \
-bash garmin/build.sh
-```
+### Примітки для Connect IQ Simulator (macOS)
 
-Альтернативно для автоматичного пошуку SDK можна задати `CONNECTIQ_SDK_ROOT` — каталог, що містить папки SDK. Скрипт компілює з рівнем перевірки `-l 3`; результат — `garmin/bin/NixiePro.prg`.
-
-### Зібрати у WebStorm
-
-Відкрийте конфігурацію запуску **Garmin Build (fenix9pro47mm)** та натисніть Run. Вона описана у `.run/Garmin Build.run.xml` і запускає `garmin/build.sh`. Щоб змінити пристрій або шляхи SDK/ключа, відредагуйте змінні конфігурації чи передайте відповідні змінні середовища зі списку вище.
-
-### Запустити Connect IQ Simulator на macOS
-
-Збірка для годинника (`fenix9pro47mm`) і збірка для Simulator (`fenix9pro47mm_sim`) — це різні цілі. Щоб зібрати саме simulator-варіант, відкрити Simulator і передати йому Nixie Pro, виконайте з кореня проєкту:
-
-```bash
-bash garmin/run-simulator.sh
-```
-
-Скрипт компілює `garmin/bin/NixiePro-simulator.prg` з `-l 3` для профілю `${CONNECTIQ_DEVICE}_sim`, відкриває Connect IQ Simulator через SDK і запускає `.prg` через `monkeydo` для базового пристрою. За замовчуванням це `fenix9pro47mm`; змінна `CONNECTIQ_DEVICE` дозволяє вибрати іншу модель із `garmin/manifest.xml`. SDK і developer key можна перевизначити через `CONNECTIQ_SDK`, `CONNECTIQ_SDK_ROOT` та `CONNECTIQ_DEVELOPER_KEY`, як у команді збірки вище.
-
-Залиште вікно Simulator відкритим і видимим, поки працює `monkeydo`; його консоль може залишатися зайнятою, поки циферблат запущений. У меню Simulator вимкніть **Settings → Always-On Display (Low Power Mode)**, щоб побачити Active-циферблат; увімкніть цей режим лише для перевірки AOD. Фон циферблата навмисно відсутній у AOD.
-
-Якщо циферблат не з’явився у вікні й Simulator не відповідає, не завершуйте `monkeydo` примусово та не запускайте його повторно поверх того самого Simulator: SDK 9.3.0 для macOS має відому проблему зависання після перерваного сеансу. Закрийте Simulator через **File → Quit**, зачекайте кілька секунд, запустіть знову та повторіть команду; тримайте його вікно видимим, щоб уникнути уповільнення через App Nap. Якщо циферблат уже видно, відсутність виводу в консолі сама по собі не означає помилку. Додаткова необов’язкова системна обхідна настройка App Nap:
-
-```bash
-defaults write com.garmin.connectiq.simulator NSAppSleepDisabled -bool YES
-```
-
-Після зміни цієї настройки перезапустіть Simulator. Якщо фон або слоти все одно відсутні в Active, відкрийте **File → Edit Persistent Storage → Edit Application.Properties data** і перевірте `showDialBackdrop=true`, `slot1=1`, `slot2=2`, `slot3=3`, `slot4=6`; старі збережені налаштування можуть відрізнятися від дефолтів у коді.
-
-Опис підтвердженої проблеми SDK: [Garmin Connect IQ SDK 9.3.0 Simulator stall на macOS](https://forums.garmin.com/developer/connect-iq/i/bug-reports/monkeydo--t-gets-no-output-after-an-interrupted-test-run-and-the-simulator-can-stall-for-good-sdk-9-3-0-macos).
+- У меню Simulator вимкніть **Settings → Always-On Display (Low Power Mode)**, щоб бачити Active-циферблат; вмикайте для перевірки AOD.
+- Якщо Simulator завис після перерваного `monkeydo` (відома проблема SDK 9.3.0 на macOS), закрийте його через **File → Quit**, зачекайте кілька секунд, запустіть знову та тримайте вікно видимим. За потреби вимкніть App Nap:
+  ```bash
+  defaults write com.garmin.connectiq.simulator NSAppSleepDisabled -bool YES
+  ```
+- Поточна версія міграції налаштувань — `widgetDefaultsVersion = 5` (автоматично мігрує старі `aodMirrorActive` на per-slot `-1` та зсуває старі `dateFormat` 0–2 на `+1` при переході з `v4`).
 
 ### Встановити на годинник
 
-Для фізичного пристрою використовуйте звичайну збірку `bash garmin/build.sh` — вона створює `garmin/bin/NixiePro.prg` для `fenix9pro47mm`, а не simulator-варіант. Скопіюйте цей файл у `GARMIN/APPS/` через сумісний із вашим комп’ютером MTP-засіб, після чого виберіть Nixie Pro у меню циферблатів.
-
-У `garmin/manifest.xml` зараз заявлені `fenix9pro47mm`, `fenix9pro51mm`, `fenix8pro47mm` і `fenix847mm`. Перед збіркою для іншої моделі додайте її до `<iq:products>` і переконайтеся, що потрібний профіль встановлений у SDK.
+Скопіюйте `garmin/bin/NixiePro.prg` (створений командою `bash garmin/build.sh`, не simulator-варіант) у `GARMIN/APPS/` через MTP, після чого виберіть **Nixie Pro** у меню циферблатів.
 
 ## Де що редагувати
 
-### Вебстудія та графіка
+### Вебстудія та генератори ресурсів
 
 | Що змінювати | Де |
 | --- | --- |
-| Вкладки, стан і загальна поведінка студії | `src/App.tsx` |
+| Вкладки, стан і керування переходом Active/AOD | `src/App.tsx` |
 | Панель налаштувань прев’ю | `src/components/ControlsPanel.tsx` |
-| Полотно та компонування прев’ю | `src/components/DevicePreviewStage.tsx` |
+| Полотно прев’ю та контролі сцени | `src/components/DevicePreviewStage.tsx` |
 | Перегляд графічних шарів | `src/components/LayerInspector.tsx` |
-| Перевірки у вкладці Asset Verifier | `src/components/VerificationPanel.tsx`, `src/nixie/verifier.ts` |
-| Геометрія, кольори, метрики та назви ресурсів | `src/nixie/spec.ts` |
-| Відмальовування та Active/AOD-композиція у браузері | `src/nixie/compositor.ts` |
-| Завантаження графічних ресурсів для студії | `src/nixie/assets.ts` |
-| Вихідні фотографії циферблата й лампи | `src/assets/images/` |
-| Генератор Garmin-графіки та `drawables.xml` | `scripts/build-garmin-assets.mjs` |
+| Перевірки та симуляція burn-in | `src/components/VerificationPanel.tsx`, `src/nixie/verifier.ts` |
+| Геометрія, 18 кольорів, формат дати, валідатор | `src/nixie/spec.ts`, `src/nixie/spec.test.ts` |
+| Композиція Active/AOD і кеш glow-шару | `src/nixie/compositor.ts` |
+| Завантаження ресурсів (`ASSET_REV`) | `src/nixie/assets.ts` |
+| Векторні іконки (Active + AOD) | `assets/icons/*.svg` |
+| Генератор 64 PNG-бітмапів і `drawables.xml` | `scripts/build-garmin-assets.mjs` |
+| Генератор шрифту `nixie_22` (Exo 2 Medium) | `scripts/build-bmfont.mjs` |
 
-Після зміни вихідної графіки або генератора запускайте з кореня проєкту:
+Після зміни SVG-іконок, вихідних фотографій або генератора перезапустіть:
 
 ```bash
 node scripts/build-garmin-assets.mjs
 ```
 
-Генератор створює ресурси для Garmin і вебпрев’ю. Не редагуйте згенеровані файли вручну — змініть джерело або генератор і створіть їх повторно.
+Після зміни параметрів шрифту перезапустіть:
+
+```bash
+node scripts/build-bmfont.mjs
+```
+
+Обидва генератори синхронно оновлюють `garmin/resources/` та `public/nixie/garmin/`. Не редагуйте згенеровані PNG/FNT/`drawables.xml` вручну.
 
 ### Garmin watch face
 
 | Що змінювати | Де |
 | --- | --- |
-| Реєстрація застосунку та підтримувані моделі | `garmin/manifest.xml` |
-| Шляхи ресурсів і рівень перевірки типів | `garmin/monkey.jungle` |
-| Збірка для годинника та запуск Simulator | `garmin/build.sh`, `garmin/run-simulator.sh` |
-| Життєвий цикл застосунку та дані годинника | `garmin/source/NixieApp.mc`, `garmin/source/NixieDelegate.mc`, `garmin/source/DataService.mc` |
-| Малювання циферблата й композиція ламп | `garmin/source/NixieView.mc`, `garmin/source/NixieCompositor.mc` |
+| Маніфест та підтримувані моделі | `garmin/manifest.xml` |
+| Конфіг збірки `-l 3` | `garmin/monkey.jungle` |
+| Скрипти збірки, симулятора й експорту | `garmin/build.sh`, `garmin/run-simulator.sh`, `garmin/export-iq.sh` |
+| Життєвий цикл, делегат і дані | `garmin/source/NixieApp.mc`, `garmin/source/NixieDelegate.mc`, `garmin/source/DataService.mc`, `garmin/source/Utf8Util.mc` |
+| Рендер циферблата та композиція ламп | `garmin/source/NixieView.mc`, `garmin/source/NixieCompositor.mc` |
 | Заголовок і периферійні віджети | `garmin/source/HeaderRenderer.mc`, `garmin/source/WidgetRenderer.mc` |
-| Значення, дефолти та міграція налаштувань | `garmin/source/NixieSettings.mc` |
-| Меню налаштувань на годиннику | `garmin/source/NixieSettingsMenu.mc` |
-| Тексти застосунку (англійська) | `garmin/resources/strings/strings.xml` |
-| Тексти застосунку (українська) | `garmin/resources-ukr/strings/strings.xml` |
-| Поля налаштувань і їхні варіанти | `garmin/resources/settings/properties.xml`, `garmin/resources/settings/settings.xml` |
-| PNG та інші згенеровані Garmin-ресурси | `garmin/resources/` — генеруйте через `scripts/build-garmin-assets.mjs` |
+| Дефолти, палітра, міграція `v5` | `garmin/source/NixieSettings.mc` |
+| Нативне меню та пікер 18 кольорів | `garmin/source/NixieSettingsMenu.mc` |
+| Рядки EN / UKR | `garmin/resources/strings/strings.xml`, `garmin/resources-ukr/strings/strings.xml` |
+| Налаштування Connect Mobile | `garmin/resources/settings/properties.xml`, `garmin/resources/settings/settings.xml` |
 
 ## Документація проєкту
 
 - `nixie-pro-spec.md` — повна технічна та дизайн-специфікація.
 - `nixie-pro-t1-plan.md` — план і статус генерації графічних ресурсів.
 - `nixie-pro-t2-plan.md` — план реалізації Garmin watch face.
-- `nixie-pro-problems.md` — відкриті перевірки, ризики та відомий статус.
-
-Компіляція підтверджує лише створення `.prg`. Перевірки AOD/пам’яті у Simulator, поведінка на годиннику та витрата батареї залишаються окремими ручними перевірками; актуальний список наведено у `nixie-pro-problems.md`.
+- `nixie-pro-problems.md` — журнал виправлень, відкриті перевірки й ручні кроки (зокрема перезбірка `.prg` та оновлення скріншотів `garmin/store-assets/`).

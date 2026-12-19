@@ -13,11 +13,18 @@ class NixieDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     public function onPress(clickEvent as WatchUi.ClickEvent) as Boolean {
-        if (!(Toybox has :Complications)) {
-            return false;
-        }
         var coords = clickEvent.getCoordinates();
         if (coords.size() < 2) {
+            return _view.wakeIdleDim();
+        }
+        if (coords[1] < 34) {
+            _view.wakeIdleDim();
+            return false;
+        }
+        if (_view.wakeIdleDim()) {
+            return true;
+        }
+        if (!(Toybox has :Complications)) {
             return false;
         }
         var metric = _view.getMetricAt(coords[0], coords[1]);

@@ -3,17 +3,30 @@ import { Download } from 'lucide-react';
 import { NixieAssetBundle, loadNixieAssets } from './nixie/assets';
 import {
   AodShiftMode,
+  DataColorMode,
   HeaderSlotConfig,
   SlotConfig,
   WatchPowerMode,
   WatchRenderOptions,
   WatchSlotSet,
 } from './nixie/compositor';
-import { GARMIN_EXPECTED_BITMAPS, LAMP_PRESETS, LampPresetKey } from './nixie/spec';
+import {
+  AOD_DEFAULT_BRIGHTNESS,
+  DateFormatMode,
+  GARMIN_EXPECTED_BITMAPS,
+  IconName,
+  LAMP_PRESETS,
+  LampPresetKey,
+  WIDGET_METRICS,
+  formatDisplayDate,
+} from './nixie/spec';
 import { DevicePreviewStage } from './components/DevicePreviewStage';
 import { ControlsPanel } from './components/ControlsPanel';
 import { LayerInspector } from './components/LayerInspector';
 import { VerificationPanel } from './components/VerificationPanel';
+
+export type SlotKey = keyof WatchSlotSet;
+export type AodSlotSelection = 'mirror' | 'off' | IconName;
 
 type ActiveTab = 'studio' | 'layers' | 'verify';
 
@@ -23,7 +36,8 @@ function parseTimeToDigits(
   useLiveClock: boolean,
   now: Date,
   manualTime: string,
-  use24Hour: boolean
+  use24Hour: boolean,
+  leadingZero: boolean
 ): [number, number, number, number] {
   let hours = 11;
   let minutes = 5;
@@ -41,8 +55,9 @@ function parseTimeToDigits(
     if (hours === 0) hours = 12;
   }
 
+  const hTens = Math.floor(hours / 10) % 10;
   return [
-    Math.floor(hours / 10) % 10,
+    hTens === 0 && !leadingZero ? -1 : hTens,
     hours % 10,
     Math.floor(minutes / 10) % 10,
     minutes % 10,
@@ -56,25 +71,42 @@ export function App() {
 
   const [powerMode, setPowerMode] = useState<WatchPowerMode>('active');
   const [activeMix, setActiveMix] = useState<number>(1);
+  const [idleDimMix, setIdleDimMix] = useState<number>(0);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
   const [lampHex, setLampHex] = useState<string>(LAMP_PRESETS.amber.hex);
+  const [activeBrightness, setActiveBrightness] = useState<number>(1.0);
+  const [aodBrightness, setAodBrightness] = useState<number>(AOD_DEFAULT_BRIGHTNESS);
+  const [aodDndDim, setAodDndDim] = useState<boolean>(false);
+  const [dataColorMode, setDataColorMode] = useState<DataColorMode>('accent');
   const [useLiveClock, setUseLiveClock] = useState<boolean>(false);
   const [manualTime, setManualTime] = useState<string>('11:05');
   const [use24Hour, setUse24Hour] = useState<boolean>(true);
-  const [colonBlink, setColonBlink] = useState<boolean>(false);
+  const [leadingZero, setLeadingZero] = useState<boolean>(true);
+  const [dateFormat, setDateFormat] = useState<DateFormatMode>('system');
+  const [colonBlink, setColonBlink] = useState<boolean>(true);
   const [showDialBackdrop, setShowDialBackdrop] = useState<boolean>(true);
   const [aodShiftMode, setAodShiftMode] = useState<AodShiftMode>('none');
   const [showSafeGuides, setShowSafeGuides] = useState<boolean>(false);
+  const [showSystemOverlay, setShowSystemOverlay] = useState<boolean>(true);
   const [useGarminApproxGlow, setUseGarminApproxGlow] = useState<boolean>(false);
 
   const [now, setNow] = useState<Date>(() => new Date());
   const rafRef = useRef<number | null>(null);
+  const dimRafRef = useRef<number | null>(null);
   const activeMixRef = useRef<number>(1);
+  const idleDimMixRef = useRef<number>(0);
   const watchCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  const systemLocale =
+    typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-GB';
+  const defaultDateText = useMemo(
+    () => formatDisplayDate(now, dateFormat, systemLocale, use24Hour),
+    [now, dateFormat, systemLocale, use24Hour]
+  );
+
   const [activeSlots, setActiveSlots] = useState<WatchSlotSet>({
-    headerLeft: { enabled: true, metric: 'date', value: 'THU 19' },
+    headerLeft: { enabled: true, metric: 'date', value: defaultDateText },
     headerRight: { enabled: true, metric: 'temp', value: '19°C' },
     top: { enabled: true, metric: 'steps', value: '6420', progress: 0.72 },
     bottom: { enabled: true, metric: 'battery', value: '85%', progress: 0.85 },
@@ -82,10 +114,16 @@ export function App() {
     right: { enabled: true, metric: 'stress', value: '32', progress: 0.32 },
   });
 
-  // By default AOD mirrors ALL Active slots; toggling off unlocks independent AOD configuration per slot
-  const [aodMirrorActive, setAodMirrorActive] = useState<boolean>(true);
+  const [aodSelections, setAodSelections] = useState<Record<SlotKey, AodSlotSelection>>({
+    headerLeft: 'mirror',
+    headerRight: 'mirror',
+    top: 'mirror',
+    bottom: 'mirror',
+    left: 'mirror',
+    right: 'mirror',
+  });
   const [customAodSlots, setCustomAodSlots] = useState<WatchSlotSet>({
-    headerLeft: { enabled: true, metric: 'date', value: 'THU 19' },
+    headerLeft: { enabled: true, metric: 'date', value: defaultDateText },
     headerRight: { enabled: true, metric: 'temp', value: '19°C' },
     top: { enabled: true, metric: 'steps', value: '6420', progress: 0.72 },
     bottom: { enabled: true, metric: 'battery', value: '85%', progress: 0.85 },
@@ -94,6 +132,36 @@ export function App() {
   });
   const [slotEditorTarget, setSlotEditorTarget] = useState<'active' | 'aod'>('active');
 
+  const lastDefaultDateRef = useRef<string>(defaultDateText);
+
+  useEffect(() => {
+    const prevDate = lastDefaultDateRef.current;
+    if (prevDate === defaultDateText) return;
+    lastDefaultDateRef.current = defaultDateText;
+    const syncRollover = (prev: WatchSlotSet): WatchSlotSet => ({
+      headerLeft:
+        prev.headerLeft.metric === 'date' && prev.headerLeft.value === prevDate
+          ? { ...prev.headerLeft, value: defaultDateText }
+          : prev.headerLeft,
+      headerRight:
+        prev.headerRight.metric === 'date' && prev.headerRight.value === prevDate
+          ? { ...prev.headerRight, value: defaultDateText }
+          : prev.headerRight,
+      top:
+        prev.top.metric === 'date' && prev.top.value === prevDate
+          ? { ...prev.top, value: defaultDateText }
+          : prev.top,
+      bottom:
+        prev.bottom.metric === 'date' && prev.bottom.value === prevDate
+          ? { ...prev.bottom, value: defaultDateText }
+          : prev.bottom,
+      left: prev.left,
+      right: prev.right,
+    });
+    setActiveSlots(syncRollover);
+    setCustomAodSlots(syncRollover);
+  }, [defaultDateText]);
+
   useEffect(() => {
     loadNixieAssets()
       .then(setBundle)
@@ -101,26 +169,64 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!useLiveClock && !colonBlink) return;
+    if (!useLiveClock && (!colonBlink || powerMode === 'aod')) return;
+    let lastSec = new Date().getSeconds();
     const id = window.setInterval(() => {
-      setNow(new Date());
-    }, 500);
+      const d = new Date();
+      const s = d.getSeconds();
+      if (s !== lastSec) {
+        lastSec = s;
+        setNow(d);
+      }
+    }, 250);
     return () => window.clearInterval(id);
-  }, [useLiveClock, colonBlink]);
+  }, [useLiveClock, colonBlink, powerMode]);
 
   useEffect(() => {
     return () => {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-      }
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (dimRafRef.current !== null) window.cancelAnimationFrame(dimRafRef.current);
     };
   }, []);
 
-  // Silky smooth zero-shift transition between Active (1) and AOD (0)
-  const animatePowerTransition = (targetMode: WatchPowerMode, durationMs = 380) => {
+  const animateIdleDim = (to: number, durationMs = 250) => {
+    if (dimRafRef.current !== null) {
+      window.cancelAnimationFrame(dimRafRef.current);
+      dimRafRef.current = null;
+    }
+    const from = idleDimMixRef.current;
+    if (Math.abs(from - to) < 0.001) {
+      idleDimMixRef.current = to;
+      setIdleDimMix(to);
+      return;
+    }
+    const startTime = performance.now();
+    const tick = (tNow: number) => {
+      const raw = Math.min(1, (tNow - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - raw, 3);
+      const val = from + (to - from) * eased;
+      idleDimMixRef.current = val;
+      setIdleDimMix(val);
+      if (raw < 1) {
+        dimRafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        idleDimMixRef.current = to;
+        setIdleDimMix(to);
+        dimRafRef.current = null;
+      }
+    };
+    dimRafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const animatePowerTransition = (targetMode: WatchPowerMode, durationMs = 280) => {
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+
+    if (targetMode === 'active') {
+      setAodShiftMode('none');
+      animateIdleDim(0, 140);
     }
 
     const from = activeMixRef.current;
@@ -139,7 +245,6 @@ export function App() {
 
     const tick = (tNow: number) => {
       const raw = Math.min(1, (tNow - startTime) / durationMs);
-      // Cubic ease-in-out for natural Nixie filament ignition/decay
       const eased = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
       const val = from + (to - from) * eased;
       activeMixRef.current = val;
@@ -159,16 +264,26 @@ export function App() {
   };
 
   const handleTriggerWake = () => {
-    // If already Active, briefly start from AOD to preview the full 400ms ignition cleanly without shift
+    setAodShiftMode('none');
+    animateIdleDim(0, 120);
     if (activeMixRef.current > 0.95) {
       activeMixRef.current = 0;
       setActiveMix(0);
     }
-    animatePowerTransition('active', 400);
+    animatePowerTransition('active', 280);
   };
 
   const handleTriggerSleep = () => {
-    animatePowerTransition('aod', 360);
+    animateIdleDim(0, 120);
+    animatePowerTransition('aod', 280);
+  };
+
+  const handleToggleIdleFade = () => {
+    if (powerMode !== 'active') {
+      handleTriggerWake();
+      return;
+    }
+    animateIdleDim(idleDimMixRef.current > 0.5 ? 0 : 1, 250);
   };
 
   const handleCycleAodShift = () => {
@@ -194,33 +309,54 @@ export function App() {
     setLampHex(LAMP_PRESETS[PRESET_KEYS[nextIdx]].hex);
   };
 
-  const cloneSlotSet = (src: WatchSlotSet): WatchSlotSet => ({
-    headerLeft: { ...src.headerLeft },
-    headerRight: { ...src.headerRight },
-    top: { ...src.top },
-    bottom: { ...src.bottom },
-    left: { ...src.left },
-    right: { ...src.right },
-  });
+  const syncDateSlots = (fmt: DateFormatMode, is24h: boolean) => {
+    const formatted = formatDisplayDate(now, fmt, systemLocale, is24h);
+    const patchDate = (prev: WatchSlotSet): WatchSlotSet => ({
+      headerLeft: prev.headerLeft.metric === 'date' ? { ...prev.headerLeft, value: formatted } : prev.headerLeft,
+      headerRight: prev.headerRight.metric === 'date' ? { ...prev.headerRight, value: formatted } : prev.headerRight,
+      top: prev.top.metric === 'date' ? { ...prev.top, value: formatted } : prev.top,
+      bottom: prev.bottom.metric === 'date' ? { ...prev.bottom, value: formatted } : prev.bottom,
+      left: prev.left,
+      right: prev.right,
+    });
+    setActiveSlots(patchDate);
+    setCustomAodSlots(patchDate);
+  };
 
-  const handleAodMirrorChange = (mirror: boolean) => {
-    setAodMirrorActive(mirror);
-    if (mirror) {
-      setSlotEditorTarget('active');
-    } else {
-      setCustomAodSlots(cloneSlotSet(activeSlots));
-      setSlotEditorTarget('aod');
-      animatePowerTransition('aod', 360);
+  const handleDateFormatChange = (next: DateFormatMode) => {
+    setDateFormat(next);
+    syncDateSlots(next, use24Hour);
+  };
+
+  const handleUse24HourChange = (next: boolean) => {
+    setUse24Hour(next);
+    if (dateFormat === 'system') {
+      syncDateSlots(dateFormat, next);
     }
   };
 
   const handleSlotEditorTargetChange = (target: 'active' | 'aod') => {
     setSlotEditorTarget(target);
-    animatePowerTransition(target, 320);
+    animatePowerTransition(target, 280);
   };
 
-  const handleCopyActiveToAod = () => {
-    setCustomAodSlots(cloneSlotSet(activeSlots));
+  const handleAodSelectionChange = (key: SlotKey, selection: AodSlotSelection) => {
+    setAodSelections((prev) => ({ ...prev, [key]: selection }));
+    if (selection !== 'mirror' && selection !== 'off') {
+      const found = WIDGET_METRICS.find((m) => m.id === selection);
+      if (found) {
+        const value = selection === 'date' ? defaultDateText : found.defaultValue;
+        setCustomAodSlots((prev) => {
+          if (key === 'headerLeft' || key === 'headerRight') {
+            return { ...prev, [key]: { enabled: true, metric: selection, value } };
+          }
+          return {
+            ...prev,
+            [key]: { enabled: true, metric: selection, value, progress: found.defaultProgress },
+          };
+        });
+      }
+    }
   };
 
   const handleUpdateHeaderSlot = (
@@ -228,7 +364,7 @@ export function App() {
     key: 'headerLeft' | 'headerRight',
     patch: Partial<HeaderSlotConfig>
   ) => {
-    const setter = target === 'aod' && !aodMirrorActive ? setCustomAodSlots : setActiveSlots;
+    const setter = target === 'aod' ? setCustomAodSlots : setActiveSlots;
     setter((prev) => ({
       ...prev,
       [key]: { ...prev[key], ...patch },
@@ -240,7 +376,7 @@ export function App() {
     key: 'top' | 'bottom' | 'left' | 'right',
     patch: Partial<SlotConfig>
   ) => {
-    const setter = target === 'aod' && !aodMirrorActive ? setCustomAodSlots : setActiveSlots;
+    const setter = target === 'aod' ? setCustomAodSlots : setActiveSlots;
     setter((prev) => ({
       ...prev,
       [key]: { ...prev[key], ...patch },
@@ -248,8 +384,19 @@ export function App() {
   };
 
   const handleSetAllSlots = (target: 'active' | 'aod', enabled: boolean) => {
-    const setter = target === 'aod' && !aodMirrorActive ? setCustomAodSlots : setActiveSlots;
-    setter((prev) => ({
+    if (target === 'aod') {
+      const val: AodSlotSelection = enabled ? 'mirror' : 'off';
+      setAodSelections({
+        headerLeft: val,
+        headerRight: val,
+        top: val,
+        bottom: val,
+        left: val,
+        right: val,
+      });
+      return;
+    }
+    setActiveSlots((prev) => ({
       headerLeft: { ...prev.headerLeft, enabled },
       headerRight: { ...prev.headerRight, enabled },
       top: { ...prev.top, enabled },
@@ -259,8 +406,31 @@ export function App() {
     }));
   };
 
+  const effectiveAodSlots: WatchSlotSet = useMemo(() => {
+    const resolveHeader = (key: 'headerLeft' | 'headerRight'): HeaderSlotConfig => {
+      const sel = aodSelections[key];
+      if (sel === 'mirror') return activeSlots[key];
+      if (sel === 'off') return { ...activeSlots[key], enabled: false };
+      return { ...customAodSlots[key], enabled: true, metric: sel };
+    };
+    const resolveSlot = (key: 'top' | 'bottom' | 'left' | 'right'): SlotConfig => {
+      const sel = aodSelections[key];
+      if (sel === 'mirror') return activeSlots[key];
+      if (sel === 'off') return { ...activeSlots[key], enabled: false };
+      return { ...customAodSlots[key], enabled: true, metric: sel };
+    };
+    return {
+      headerLeft: resolveHeader('headerLeft'),
+      headerRight: resolveHeader('headerRight'),
+      top: resolveSlot('top'),
+      bottom: resolveSlot('bottom'),
+      left: resolveSlot('left'),
+      right: resolveSlot('right'),
+    };
+  }, [activeSlots, aodSelections, customAodSlots]);
+
   const handleToggleAllSlots = () => {
-    const cur = !aodMirrorActive && powerMode === 'aod' ? customAodSlots : activeSlots;
+    const cur = powerMode === 'aod' ? effectiveAodSlots : activeSlots;
     const anyOn =
       cur.headerLeft.enabled ||
       cur.headerRight.enabled ||
@@ -268,16 +438,15 @@ export function App() {
       cur.bottom.enabled ||
       cur.left.enabled ||
       cur.right.enabled;
-    handleSetAllSlots(!aodMirrorActive && powerMode === 'aod' ? 'aod' : 'active', !anyOn);
+    handleSetAllSlots(powerMode === 'aod' ? 'aod' : 'active', !anyOn);
   };
 
   const digits = useMemo(
-    () => parseTimeToDigits(useLiveClock, now, manualTime, use24Hour),
-    [useLiveClock, now, manualTime, use24Hour]
+    () => parseTimeToDigits(useLiveClock, now, manualTime, use24Hour, leadingZero),
+    [useLiveClock, now, manualTime, use24Hour, leadingZero]
   );
 
   const colonVisible = !colonBlink || now.getSeconds() % 2 === 0;
-  const effectiveAodSlots = aodMirrorActive ? activeSlots : customAodSlots;
 
   const renderOptions: WatchRenderOptions = useMemo(
     () => ({
@@ -287,7 +456,13 @@ export function App() {
       colonVisible,
       showDialBackdrop,
       aodShiftMode,
+      activeBrightness,
+      aodBrightness,
+      aodDndDim,
+      idleDimMix,
+      dataColorMode,
       showSafeGuides,
+      showSystemOverlay,
       useGarminApproxGlow,
       activeSlots,
       aodSlots: effectiveAodSlots,
@@ -299,7 +474,13 @@ export function App() {
       colonVisible,
       showDialBackdrop,
       aodShiftMode,
+      activeBrightness,
+      aodBrightness,
+      aodDndDim,
+      idleDimMix,
+      dataColorMode,
       showSafeGuides,
+      showSystemOverlay,
       useGarminApproxGlow,
       activeSlots,
       effectiveAodSlots,
@@ -321,7 +502,6 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#07080a] text-zinc-100 flex flex-col">
-      {/* 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#07080a]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
           <span className="text-base font-semibold tracking-tight text-zinc-100 whitespace-nowrap shrink-0">
@@ -362,7 +542,6 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {loadError ? (
           <div className="rounded-xl border border-red-900/60 bg-red-950/20 p-6 text-sm text-red-200">
@@ -376,8 +555,8 @@ export function App() {
             </span>
           </div>
         ) : activeTab === 'studio' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 xl:col-span-8 rounded-xl bg-[#0d0f14] border border-zinc-800/80 overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-20 rounded-xl bg-[#0d0f14] border border-zinc-800/80 overflow-hidden">
               <DevicePreviewStage
                 bundle={bundle}
                 options={renderOptions}
@@ -385,18 +564,29 @@ export function App() {
                 canvasRef={watchCanvasRef}
                 onTriggerWake={handleTriggerWake}
                 onTriggerSleep={handleTriggerSleep}
+                onToggleIdleFade={handleToggleIdleFade}
                 onCycleAodShift={handleCycleAodShift}
                 onToggleGuides={() => setShowSafeGuides((v) => !v)}
+                onToggleSystemOverlay={() => setShowSystemOverlay((v) => !v)}
                 onCycleLamp={handleCycleLamp}
                 onToggleAllSlots={handleToggleAllSlots}
                 isAnimating={isAnimating}
+                isIdleDimmed={idleDimMix > 0.5}
               />
             </div>
 
             <div className="lg:col-span-5 xl:col-span-4 rounded-xl bg-[#0d0f14] border border-zinc-800/80 p-5">
               <ControlsPanel
                 powerMode={powerMode}
-                onPowerModeChange={(next) => animatePowerTransition(next, 380)}
+                onPowerModeChange={(next) => animatePowerTransition(next, 280)}
+                activeBrightness={activeBrightness}
+                onActiveBrightnessChange={setActiveBrightness}
+                aodBrightness={aodBrightness}
+                onAodBrightnessChange={setAodBrightness}
+                aodDndDim={aodDndDim}
+                onAodDndDimChange={setAodDndDim}
+                dataColorMode={dataColorMode}
+                onDataColorModeChange={setDataColorMode}
                 lampHex={lampHex}
                 onLampHexChange={setLampHex}
                 useLiveClock={useLiveClock}
@@ -404,7 +594,12 @@ export function App() {
                 manualTime={manualTime}
                 onManualTimeChange={setManualTime}
                 use24Hour={use24Hour}
-                onUse24HourChange={setUse24Hour}
+                onUse24HourChange={handleUse24HourChange}
+                leadingZero={leadingZero}
+                onLeadingZeroChange={setLeadingZero}
+                dateFormat={dateFormat}
+                onDateFormatChange={handleDateFormatChange}
+                defaultDateText={defaultDateText}
                 colonBlink={colonBlink}
                 onColonBlinkChange={setColonBlink}
                 showDialBackdrop={showDialBackdrop}
@@ -413,11 +608,10 @@ export function App() {
                 onUseGarminApproxGlowChange={setUseGarminApproxGlow}
                 activeSlots={activeSlots}
                 aodSlots={effectiveAodSlots}
-                aodMirrorActive={aodMirrorActive}
-                onAodMirrorActiveChange={handleAodMirrorChange}
-                slotEditorTarget={aodMirrorActive ? 'active' : slotEditorTarget}
+                aodSelections={aodSelections}
+                onAodSelectionChange={handleAodSelectionChange}
+                slotEditorTarget={slotEditorTarget}
                 onSlotEditorTargetChange={handleSlotEditorTargetChange}
-                onCopyActiveToAod={handleCopyActiveToAod}
                 onUpdateHeaderSlot={handleUpdateHeaderSlot}
                 onUpdatePeripheralSlot={handleUpdatePeripheralSlot}
                 onSetAllSlots={handleSetAllSlots}

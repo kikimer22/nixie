@@ -12,7 +12,7 @@ class HeaderRenderer {
     private static const SM_SIZE as Number = 18;
     private static const AOD_SIZE as Number = 20;
     private static const HIT_HALF_W as Number = 54;
-    private static const HIT_HALF_H as Number = 18;
+    private static const HIT_HALF_H as Number = 15;
 
     private static const SM_ICON_IDS as Array<ResourceId?> = [
         null,
@@ -42,18 +42,23 @@ class HeaderRenderer {
 
     private var _smCache as Dictionary<Number, BitmapReference>;
     private var _aodCache as Dictionary<Number, BitmapReference>;
+    private var _widthTexts as Array<String>;
+    private var _widthPx as Array<Number>;
+    private var _fadeTintOpts as { :tintColor as Graphics.ColorType };
 
     public function initialize() {
         _smCache = {} as Dictionary<Number, BitmapReference>;
         _aodCache = {} as Dictionary<Number, BitmapReference>;
+        _widthTexts = ["", ""];
+        _widthPx = [0, 0];
+        _fadeTintOpts = { :tintColor => 0xFF5800 };
     }
 
-    public function releaseActiveResources() as Void {
+    public function releaseAllResources() as Void {
         _smCache = {} as Dictionary<Number, BitmapReference>;
-    }
-
-    public function releaseAodResources() as Void {
         _aodCache = {} as Dictionary<Number, BitmapReference>;
+        _widthTexts[0] = "";
+        _widthTexts[1] = "";
     }
 
     public function draw(
@@ -63,7 +68,8 @@ class HeaderRenderer {
         data as DataService,
         isSleeping as Boolean,
         dx as Number,
-        dy as Number
+        dy as Number,
+        fadeRatio as Float
     ) as Void {
         var leftMetric = settings.getHeaderLeft(isSleeping);
         var rightMetric = settings.getHeaderRight(isSleeping);
@@ -75,12 +81,12 @@ class HeaderRenderer {
 
         var cy = LINE_Y + dy;
         if (hasLeft && hasRight) {
-            drawHeaderItem(dc, font, leftMetric, LEFT_X + dx, cy, settings, data, isSleeping);
-            drawHeaderItem(dc, font, rightMetric, RIGHT_X + dx, cy, settings, data, isSleeping);
+            drawHeaderItem(dc, font, leftMetric, LEFT_X + dx, cy, settings, data, isSleeping, 0, fadeRatio);
+            drawHeaderItem(dc, font, rightMetric, RIGHT_X + dx, cy, settings, data, isSleeping, 1, fadeRatio);
         } else if (hasLeft) {
-            drawHeaderItem(dc, font, leftMetric, CENTER_X + dx, cy, settings, data, isSleeping);
+            drawHeaderItem(dc, font, leftMetric, CENTER_X + dx, cy, settings, data, isSleeping, 0, fadeRatio);
         } else {
-            drawHeaderItem(dc, font, rightMetric, CENTER_X + dx, cy, settings, data, isSleeping);
+            drawHeaderItem(dc, font, rightMetric, CENTER_X + dx, cy, settings, data, isSleeping, 1, fadeRatio);
         }
     }
 
@@ -120,10 +126,18 @@ class HeaderRenderer {
         cy as Number,
         settings as NixieSettings,
         data as DataService,
-        isSleeping as Boolean
+        isSleeping as Boolean,
+        slotSide as Number,
+        fadeRatio as Float
     ) as Void {
         var snap = data.getMetricData(metric, settings);
         var textColor = isSleeping ? settings.aodColorHex : settings.headerTextHex;
+        var tintOpts = isSleeping ? settings.aodTintOpts : settings.widgetIconTintOpts;
+        if (isSleeping && fadeRatio < 0.99f) {
+            textColor = NixieSettings.mixColor(0x000000, settings.aodColorHex, fadeRatio);
+            _fadeTintOpts[:tintColor] = textColor;
+            tintOpts = _fadeTintOpts;
+        }
 
         if (metric == NixieSettings.METRIC_DATE) {
             dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
@@ -133,12 +147,17 @@ class HeaderRenderer {
 
         var iconSize = isSleeping ? AOD_SIZE : SM_SIZE;
         var iconRef = loadIcon(metric, isSleeping);
-        var textW = dc.getTextWidthInPixels(snap.value, font);
+        var textW = _widthPx[slotSide];
+        if (!snap.value.equals(_widthTexts[slotSide])) {
+            textW = dc.getTextWidthInPixels(snap.value, font);
+            _widthTexts[slotSide] = snap.value;
+            _widthPx[slotSide] = textW;
+        }
+
         var totalW = iconSize + ICON_GAP + textW;
         var startX = cx - (totalW / 2);
 
         if (iconRef != null) {
-            var tintOpts = isSleeping ? settings.aodTintOpts : settings.lampTintOpts;
             dc.drawBitmap2(startX, cy - (iconSize / 2), iconRef, tintOpts);
         }
 

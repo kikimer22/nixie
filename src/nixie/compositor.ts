@@ -9,18 +9,27 @@ import {
   AOD_ARC_RADIUS,
   AOD_COLON_RADIUS,
   AOD_COLON_YS,
+  AOD_DEFAULT_BRIGHTNESS,
   AOD_ORBIT,
+  AOD_RING_INNER_R,
+  AOD_RING_OUTER_R,
   DATE_LINE_Y,
   GARMIN_CENTER,
   GARMIN_SCREEN,
   HEADER_DATE_LEFT_X,
   HEADER_WEATHER_RIGHT_X,
   IconName,
+  RING_BOT_VAL_Y,
+  RING_BOT_Y,
+  RING_RADIUS,
+  RING_TOP_VAL_Y,
+  RING_TOP_Y,
   RgbTuple,
   SIDE_SLOT_ICON_Y,
   SIDE_SLOT_LEFT_X,
   SIDE_SLOT_RIGHT_X,
   SIDE_SLOT_VALUE_Y,
+  TOP_CLEARANCE_Y,
   TUBE_L,
   WIDGET_METRICS,
   hexToRgb,
@@ -34,6 +43,7 @@ const PROGRESS_METRICS = new Set<IconName>(
 
 export type WatchPowerMode = 'active' | 'aod';
 export type AodShiftMode = 'none' | 'p0' | 'p1' | 'p2' | 'p3';
+export type DataColorMode = 'accent' | 'silver';
 
 export interface SlotConfig {
   enabled: boolean;
@@ -65,13 +75,54 @@ export interface WatchRenderOptions {
   colonVisible: boolean;
   showDialBackdrop: boolean;
   aodShiftMode: AodShiftMode;
+  activeBrightness?: number;
+  aodBrightness?: number;
+  aodDndDim?: boolean;
+  idleDimMix?: number;
+  dataColorMode?: DataColorMode;
   showSafeGuides: boolean;
+  showSystemOverlay?: boolean;
   useGarminApproxGlow: boolean;
   activeSlots: WatchSlotSet;
   aodSlots: WatchSlotSet;
 }
 
 const tintCache = new Map<string, HTMLCanvasElement>();
+
+let cachedActiveMask: HTMLCanvasElement | null = null;
+let cachedTintedLamp: HTMLCanvasElement | null = null;
+let cachedTintedCore: HTMLCanvasElement | null = null;
+let cachedWireCanvas: HTMLCanvasElement | null = null;
+let cachedWidgetGlowCanvas: HTMLCanvasElement | null = null;
+let cachedWidgetGlowKey = '';
+
+function getReusableCanvas(
+  slot: 'mask' | 'lamp' | 'core' | 'wire',
+  w: number,
+  h: number
+): HTMLCanvasElement {
+  const existing =
+    slot === 'mask'
+      ? cachedActiveMask
+      : slot === 'lamp'
+        ? cachedTintedLamp
+        : slot === 'core'
+          ? cachedTintedCore
+          : cachedWireCanvas;
+  if (existing && existing.width === w && existing.height === h) {
+    const ctx = existing.getContext('2d');
+    ctx?.clearRect(0, 0, w, h);
+    return existing;
+  }
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  if (slot === 'mask') cachedActiveMask = c;
+  else if (slot === 'lamp') cachedTintedLamp = c;
+  else if (slot === 'core') cachedTintedCore = c;
+  else cachedWireCanvas = c;
+  return c;
+}
 
 function getTintedCanvas(img: HTMLImageElement, rgb: RgbTuple, cacheKey?: string): HTMLCanvasElement {
   const key = cacheKey ? `${cacheKey}:${rgb[0]},${rgb[1]},${rgb[2]}` : '';
@@ -93,7 +144,7 @@ function getTintedCanvas(img: HTMLImageElement, rgb: RgbTuple, cacheKey?: string
   }
 
   if (key) {
-    if (tintCache.size > 350) {
+    if (tintCache.size > 400) {
       tintCache.clear();
     }
     tintCache.set(key, c);
@@ -125,7 +176,7 @@ function getTintedBmFontAtlas(img: HTMLImageElement, rgb: RgbTuple): HTMLCanvasE
     ctx.putImageData(imgData, 0, 0);
   }
 
-  if (tintCache.size > 350) {
+  if (tintCache.size > 400) {
     tintCache.clear();
   }
   tintCache.set(key, c);
@@ -199,7 +250,6 @@ function drawHeaderSlotCentered(
   if (alpha <= 0.005 || !text) return;
 
   const textW = measureBMFontWidth(bundle.bmfont, text);
-  // Date renders cleanly as pure typography; all other widgets use native zero-transform 18x18 (Active) or 20x20 thin outline (AOD) icons
   const ic =
     slot.metric === 'date'
       ? undefined
@@ -239,16 +289,15 @@ export function drawTubeLToContext(
   y: number,
   layerAlphas?: { shell: number; glow: number; digit: number; digitRgbOverride?: RgbTuple }
 ): void {
-  const [tw, th] = TUBE_L.tube;
+  const [tw] = TUBE_L.tube;
   const [wx, wy] = TUBE_L.window;
-  // Multi-temperature incandescent Nixie filament palette (scales across all 6 Garmin :tintColor presets)
   const deepPlasmaRgb: RgbTuple = [
     Math.min(255, Math.round(lampRgb[0] * 0.91)),
     Math.round(lampRgb[1] * 0.32),
     Math.round(lampRgb[2] * 0.22),
   ];
   const hotCoreRgb =
-    layerAlphas?.digitRgbOverride ?? mixRgb(lampRgb, [255, 224, 138], 0.56);
+    layerAlphas?.digitRgbOverride ?? mixRgb(lampRgb, [255, 249, 240], 0.54);
 
   const shellAlpha = layerAlphas?.shell ?? 1;
   const glowAlpha = layerAlphas?.glow ?? 1;
@@ -256,30 +305,22 @@ export function drawTubeLToContext(
 
   const back = bundle.garmin.shell_back_l;
   const front = bundle.garmin.shell_front_l;
-  const glowImg = bundle.garmin[`glow_${digit}_l`];
-  const digitImg = bundle.garmin[`digit_${digit}_l`];
+  const hasDigit = digit >= 0;
+  const glowImg = hasDigit ? bundle.garmin[`glow_${digit}_l`] : undefined;
+  const digitImg = hasDigit ? bundle.garmin[`digit_${digit}_l`] : undefined;
 
-  if (!back || !front || !glowImg || !digitImg) return;
+  if (!back || !front || (hasDigit && (!glowImg || !digitImg))) return;
 
   ctx.save();
   ctx.translate(x, y);
 
-  // 1. Recessed beveled window bay + cylindrical dark glass chamber + fine brushed-silver honeycomb mesh
   if (shellAlpha > 0.005) {
     ctx.globalAlpha = shellAlpha;
     ctx.drawImage(back, 0, 0);
   }
 
-  // 2. Soft internal plasma bounce strictly clipped inside the enlarged photorealistic IN-18 honeycomb cage (x=14..74, y=26.6..134.8)
-  if (glowAlpha > 0.005) {
-    const grad = ctx.createRadialGradient(
-      tw / 2,
-      80.7,
-      5,
-      tw / 2,
-      80.7,
-      52
-    );
+  if (hasDigit && glowAlpha > 0.005) {
+    const grad = ctx.createRadialGradient(tw / 2, 80.7, 5, tw / 2, 80.7, 52);
     grad.addColorStop(0, rgbCss(deepPlasmaRgb, 0.36 * glowAlpha));
     grad.addColorStop(0.62, rgbCss(deepPlasmaRgb, 0.15 * glowAlpha));
     grad.addColorStop(1, rgbCss(deepPlasmaRgb, 0));
@@ -293,23 +334,32 @@ export function drawTubeLToContext(
     ctx.restore();
   }
 
-  // 3. Single pre-baked translucent wire_stack_l (1 drawBitmap2 call on Garmin instead of 9!)
   const wireStack = bundle.garmin.wire_stack_l;
   if (shellAlpha > 0.005 && wireStack) {
-    const wireRgb: RgbTuple = [
-      Math.min(255, Math.round(68 + lampRgb[0] * 0.24 * glowAlpha)),
-      Math.min(255, Math.round(64 + lampRgb[1] * 0.18 * glowAlpha)),
-      Math.min(255, Math.round(68 + lampRgb[2] * 0.12 * glowAlpha)),
-    ];
+    const wireRgb = mixRgb([68, 64, 68], lampRgb, 0.28 * glowAlpha);
     ctx.save();
     ctx.globalAlpha = shellAlpha;
-    const tintedWire = getTintedCanvas(wireStack, wireRgb, 'wire-stack-unified');
-    ctx.drawImage(tintedWire, wx, wy);
+    if (glowAlpha >= 0.999) {
+      const tintedWire = getTintedCanvas(wireStack, wireRgb, 'wire-stack-unified');
+      ctx.drawImage(tintedWire, wx, wy);
+    } else {
+      const wireW = wireStack.naturalWidth || wireStack.width;
+      const wireH = wireStack.naturalHeight || wireStack.height;
+      const wireBuf = getReusableCanvas('wire', wireW, wireH);
+      const wCtx = wireBuf.getContext('2d');
+      if (wCtx) {
+        wCtx.drawImage(wireStack, 0, 0);
+        wCtx.globalCompositeOperation = 'source-in';
+        wCtx.fillStyle = rgbCss(wireRgb, 1);
+        wCtx.fillRect(0, 0, wireW, wireH);
+        wCtx.globalCompositeOperation = 'source-over';
+      }
+      ctx.drawImage(wireBuf, wx, wy);
+    }
     ctx.restore();
   }
 
-  // 4. Pure, uninterrupted Dalibor Farny R|Z568M incandescent plasma halo + glowing filament strictly inside the honeycomb cage
-  if (glowAlpha > 0.005) {
+  if (hasDigit && glowImg && glowAlpha > 0.005) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = glowAlpha * 0.96;
@@ -323,7 +373,7 @@ export function drawTubeLToContext(
     ctx.restore();
   }
 
-  if (digitAlpha > 0.005) {
+  if (hasDigit && digitImg && digitAlpha > 0.005) {
     ctx.save();
     ctx.globalAlpha = digitAlpha;
     const tintedDigitLamp = getTintedCanvas(digitImg, lampRgb, `L-digit-lamp-${digit}`);
@@ -336,7 +386,6 @@ export function drawTubeLToContext(
     ctx.restore();
   }
 
-  // 5. Whisper-light front silver hex veil + curved cylindrical glass speculars + architectural cast wall shadow!
   if (shellAlpha > 0.005) {
     ctx.globalAlpha = shellAlpha;
     ctx.drawImage(front, 0, 0);
@@ -371,31 +420,32 @@ function drawGarminWidgets(
   ctx: CanvasRenderingContext2D,
   bundle: NixieAssetBundle,
   lamp: RgbTuple,
+  dataColorMode: DataColorMode,
   slots: WatchSlotSet,
   useGarminApproxGlow: boolean,
   alpha: number
 ): void {
   if (alpha <= 0.005) return;
   const [cx, cy] = GARMIN_CENTER;
-  const trackRgb = mixRgb([0, 0, 0], lamp, 0.16);
-  const haloRgb = mixRgb([0, 0, 0], lamp, 0.25);
-  const tickRgb = mixRgb([0, 0, 0], lamp, 0.40);
-  const coreRgb = mixRgb(lamp, [255, 255, 255], 0.28);
-  const iconRgb = lamp;
+  const silverBase: RgbTuple = [208, 213, 221];
+  const accentBase = dataColorMode === 'silver' ? silverBase : lamp;
+  const trackRgb = mixRgb([0, 0, 0], accentBase, 0.16);
+  const haloRgb = mixRgb([0, 0, 0], accentBase, 0.25);
+  const tickRgb = mixRgb([0, 0, 0], accentBase, 0.40);
+  const coreRgb = dataColorMode === 'silver' ? silverBase : mixRgb(lamp, [255, 255, 255], 0.28);
+  const iconRgb = accentBase;
   const valueRgb = coreRgb;
 
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  const activeMask = document.createElement('canvas');
-  activeMask.width = GARMIN_SCREEN[0];
-  activeMask.height = GARMIN_SCREEN[1];
+  const activeMask = getReusableCanvas('mask', GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
   const actCtx = activeMask.getContext('2d');
 
-  // Slot 1 (Top Ring) & Slot 2 (Bottom Ring)
+  // Top Gauge (y=58, r=23 -> top clearance 35px) & Bottom Gauge (y=396)
   const ringSlots: Array<{ slot: SlotConfig; ry: number; vy: number }> = [
-    { slot: slots.top, ry: 46, vy: 92 },
-    { slot: slots.bottom, ry: 408, vy: 362 },
+    { slot: slots.top, ry: RING_TOP_Y, vy: RING_TOP_VAL_Y },
+    { slot: slots.bottom, ry: RING_BOT_Y, vy: RING_BOT_VAL_Y },
   ];
 
   for (const { slot, ry, vy } of ringSlots) {
@@ -407,16 +457,16 @@ function drawGarminWidgets(
       ctx.strokeStyle = rgbCss(trackRgb, 1);
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(cx, ry, 26, 0, Math.PI * 2);
+      ctx.arc(cx, ry, RING_RADIUS, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
       if (prog > 0.01) {
         if (useGarminApproxGlow) {
-          drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 10, rgbCss(haloRgb, 1));
-          drawArcWithCaps(ctx, cx, ry, 26, -90, -90 + 360 * prog, 4, rgbCss(coreRgb, 1));
+          drawArcWithCaps(ctx, cx, ry, RING_RADIUS, -90, -90 + 360 * prog, 10, rgbCss(haloRgb, 1));
+          drawArcWithCaps(ctx, cx, ry, RING_RADIUS, -90, -90 + 360 * prog, 4, rgbCss(coreRgb, 1));
         } else if (actCtx) {
-          drawArcWithCaps(actCtx, cx, ry, 26, -90, -90 + 360 * prog, 4, '#ffffff');
+          drawArcWithCaps(actCtx, cx, ry, RING_RADIUS, -90, -90 + 360 * prog, 4, '#ffffff');
         }
       }
     }
@@ -433,8 +483,7 @@ function drawGarminWidgets(
   const arcR = AOD_ARC_RADIUS;
   const arcW = 5;
 
-  // Slot 3 (Left Arc) tucked closer to center & lower right next to the 120° arc start (value y=384, icon y=407)
-  if (slots.left.enabled) {
+  if (slots.left.enabled && PROGRESS_METRICS.has(slots.left.metric)) {
     const prog = Math.max(0, Math.min(1, slots.left.progress));
     drawArcWithCaps(ctx, cx, cy, arcR, 120, 240, arcW, rgbCss(trackRgb, 1));
     if (prog > 0.01) {
@@ -476,8 +525,7 @@ function drawGarminWidgets(
     );
   }
 
-  // Slot 4 (Right Arc) tucked closer to center & lower right next to the 60° arc start (value y=384, icon y=407)
-  if (slots.right.enabled) {
+  if (slots.right.enabled && PROGRESS_METRICS.has(slots.right.metric)) {
     const prog = Math.max(0, Math.min(1, slots.right.progress));
     drawArcWithCaps(ctx, cx, cy, arcR, -60, 60, arcW, rgbCss(trackRgb, 1));
     if (prog > 0.01) {
@@ -519,38 +567,61 @@ function drawGarminWidgets(
     );
   }
 
+  const glowKey = !useGarminApproxGlow
+    ? [
+        slots.top.enabled && PROGRESS_METRICS.has(slots.top.metric) ? slots.top.progress.toFixed(3) : '-',
+        slots.bottom.enabled && PROGRESS_METRICS.has(slots.bottom.metric) ? slots.bottom.progress.toFixed(3) : '-',
+        slots.left.enabled && PROGRESS_METRICS.has(slots.left.metric) ? slots.left.progress.toFixed(3) : '-',
+        slots.right.enabled && PROGRESS_METRICS.has(slots.right.metric) ? slots.right.progress.toFixed(3) : '-',
+        accentBase.join(','),
+        coreRgb.join(','),
+      ].join('|')
+    : '';
+
   if (!useGarminApproxGlow && actCtx) {
-    const tintedLamp = document.createElement('canvas');
-    tintedLamp.width = GARMIN_SCREEN[0];
-    tintedLamp.height = GARMIN_SCREEN[1];
-    const tCtx = tintedLamp.getContext('2d');
-    if (tCtx) {
-      tCtx.drawImage(activeMask, 0, 0);
-      tCtx.globalCompositeOperation = 'source-in';
-      tCtx.fillStyle = rgbCss(lamp, 1);
-      tCtx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+    if (!cachedWidgetGlowCanvas || cachedWidgetGlowKey !== glowKey) {
+      if (!cachedWidgetGlowCanvas) {
+        cachedWidgetGlowCanvas = document.createElement('canvas');
+        cachedWidgetGlowCanvas.width = GARMIN_SCREEN[0];
+        cachedWidgetGlowCanvas.height = GARMIN_SCREEN[1];
+      }
+      const gCtx = cachedWidgetGlowCanvas.getContext('2d');
+      if (gCtx) {
+        gCtx.clearRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
 
-      ctx.save();
-      ctx.filter = 'blur(6px)';
-      ctx.globalAlpha = 0.85 * alpha;
-      ctx.drawImage(tintedLamp, 0, 0);
-      ctx.filter = 'blur(2.5px)';
-      ctx.globalAlpha = 0.95 * alpha;
-      ctx.drawImage(tintedLamp, 0, 0);
-      ctx.restore();
-    }
+        const tintedLamp = getReusableCanvas('lamp', GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+        const tCtx = tintedLamp.getContext('2d');
+        if (tCtx) {
+          tCtx.drawImage(activeMask, 0, 0);
+          tCtx.globalCompositeOperation = 'source-in';
+          tCtx.fillStyle = rgbCss(accentBase, 1);
+          tCtx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+          tCtx.globalCompositeOperation = 'source-over';
 
-    const tintedCore = document.createElement('canvas');
-    tintedCore.width = GARMIN_SCREEN[0];
-    tintedCore.height = GARMIN_SCREEN[1];
-    const cCtx = tintedCore.getContext('2d');
-    if (cCtx) {
-      cCtx.drawImage(activeMask, 0, 0);
-      cCtx.globalCompositeOperation = 'source-in';
-      cCtx.fillStyle = rgbCss(coreRgb, 1);
-      cCtx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
-      ctx.drawImage(tintedCore, 0, 0);
+          gCtx.save();
+          gCtx.filter = 'blur(6px)';
+          gCtx.globalAlpha = 0.85;
+          gCtx.drawImage(tintedLamp, 0, 0);
+          gCtx.filter = 'blur(2.5px)';
+          gCtx.globalAlpha = 0.95;
+          gCtx.drawImage(tintedLamp, 0, 0);
+          gCtx.restore();
+        }
+
+        const tintedCore = getReusableCanvas('core', GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+        const cCtx = tintedCore.getContext('2d');
+        if (cCtx) {
+          cCtx.drawImage(activeMask, 0, 0);
+          cCtx.globalCompositeOperation = 'source-in';
+          cCtx.fillStyle = rgbCss(coreRgb, 1);
+          cCtx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+          cCtx.globalCompositeOperation = 'source-over';
+          gCtx.drawImage(tintedCore, 0, 0);
+        }
+      }
+      cachedWidgetGlowKey = glowKey;
     }
+    ctx.drawImage(cachedWidgetGlowCanvas, 0, 0);
   }
 
   ctx.restore();
@@ -597,29 +668,28 @@ function drawHollowArcContour(
   ctx.restore();
 }
 
-// AMOLED-safe hollow-contour widgets for AOD (1px double-contour rings/arcs framing Active strokes, empty #000000 interior, thin 20x20 outline icons, [0,0]-anchored 4-phase orbit)
 function drawGarminAodWidgets(
   ctx: CanvasRenderingContext2D,
   bundle: NixieAssetBundle,
-  lamp: RgbTuple,
+  baseLamp: RgbTuple,
   aodSlots: WatchSlotSet,
   alpha: number,
   ox: number,
-  oy: number
+  oy: number,
+  aodBrightness: number
 ): void {
   if (alpha <= 0.005) return;
   const [baseCx, baseCy] = GARMIN_CENTER;
   const cx = baseCx + ox;
   const cy = baseCy + oy;
-  const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
+  const aodRgb = mixRgb([0, 0, 0], baseLamp, aodBrightness);
 
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // Slot 1 (Top) & Slot 2 (Bottom): hollow 1px double-contour ring (r=24 & r=28) framing Active r=26 stroke + thin 20x20 AOD outline icon & value
   const ringSlots: Array<{ slot: SlotConfig; ry: number; vy: number }> = [
-    { slot: aodSlots.top, ry: 46 + oy, vy: 92 + oy },
-    { slot: aodSlots.bottom, ry: 408 + oy, vy: 362 + oy },
+    { slot: aodSlots.top, ry: RING_TOP_Y + oy, vy: RING_TOP_VAL_Y + oy },
+    { slot: aodSlots.bottom, ry: RING_BOT_Y + oy, vy: RING_BOT_VAL_Y + oy },
   ];
 
   for (const { slot, ry, vy } of ringSlots) {
@@ -631,8 +701,8 @@ function drawGarminAodWidgets(
           ctx,
           cx,
           ry,
-          24,
-          28,
+          AOD_RING_INNER_R,
+          AOD_RING_OUTER_R,
           -90,
           -90 + 360 * prog,
           rgbCss(aodRgb, 1),
@@ -650,8 +720,7 @@ function drawGarminAodWidgets(
 
   const arcR = AOD_ARC_RADIUS;
 
-  // Slot 3 (Left Arc): hollow 1px double-contour ribbon (r=210 & r=214) framing Active r=212 arc (0px radius jump!)
-  if (aodSlots.left.enabled) {
+  if (aodSlots.left.enabled && PROGRESS_METRICS.has(aodSlots.left.metric)) {
     const prog = Math.max(0, Math.min(1, aodSlots.left.progress));
     if (prog > 0.01) {
       drawHollowArcContour(ctx, cx, cy, arcR - 2, arcR + 2, 120, 120 + 120 * prog, rgbCss(aodRgb, 1));
@@ -687,8 +756,7 @@ function drawGarminAodWidgets(
     );
   }
 
-  // Slot 4 (Right Arc): hollow 1px double-contour ribbon (r=210 & r=214) framing Active r=212 arc (0px radius jump!)
-  if (aodSlots.right.enabled) {
+  if (aodSlots.right.enabled && PROGRESS_METRICS.has(aodSlots.right.metric)) {
     const prog = Math.max(0, Math.min(1, aodSlots.right.progress));
     if (prog > 0.01) {
       drawHollowArcContour(ctx, cx, cy, arcR - 2, arcR + 2, 60 - 120 * prog, 60, rgbCss(aodRgb, 1));
@@ -727,6 +795,49 @@ function drawGarminAodWidgets(
   ctx.restore();
 }
 
+function drawGarminTopDrawerOverlay(ctx: CanvasRenderingContext2D): void {
+  const [cx] = GARMIN_CENTER;
+  ctx.save();
+
+  // Translucent dark Garmin pull-down handle / lock & flashlight top control pill (y=6..30)
+  ctx.fillStyle = 'rgba(24, 27, 34, 0.90)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(cx - 46, 5, 92, 24, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Flashlight cone cue (left)
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(cx - 28, 12, 7, 10, 1.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - 29, 12);
+  ctx.lineTo(cx - 20, 12);
+  ctx.moveTo(cx - 26, 9);
+  ctx.lineTo(cx - 23, 9);
+  ctx.stroke();
+
+  // Center pull-down grab pill
+  ctx.fillStyle = 'rgba(161, 161, 170, 0.55)';
+  ctx.beginPath();
+  ctx.roundRect(cx - 8, 15, 16, 3, 1.5);
+  ctx.fill();
+
+  // Screen lock padlock cue (right)
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.95)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx + 24.5, 13.5, 3, Math.PI, 0);
+  ctx.stroke();
+  ctx.strokeRect(cx + 20.5, 14, 8, 6.5);
+
+  ctx.restore();
+}
+
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
@@ -741,7 +852,11 @@ export function renderGarminPreview(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const lamp = hexToRgb(options.lampHex);
+  const baseLamp = hexToRgb(options.lampHex);
+  const activeBright = clamp01(options.activeBrightness ?? 1.0);
+  const lamp: RgbTuple = baseLamp;
+  const dataColorMode: DataColorMode = options.dataColorMode ?? 'accent';
+
   const [cx, cy] = GARMIN_CENTER;
   const xs = TUBE_L.tubeXs;
   const y0 = TUBE_L.blockY;
@@ -749,7 +864,8 @@ export function renderGarminPreview(
   const [wx, wy] = TUBE_L.window;
   const t = clamp01(options.activeMix);
 
-  // Smoothly interpolate optional 4-phase bowtie burn-in offset only when in AOD
+  // Zero-shift guarantee: burn-in shift ONLY applies silently while resting in deep AOD (t === 0).
+  // Active state and every Wake/Sleep transition stay locked at exact dial center (0, 0).
   const targetAodOffset: [number, number] =
     options.aodShiftMode === 'p0'
       ? AOD_ORBIT[0]
@@ -760,8 +876,8 @@ export function renderGarminPreview(
           : options.aodShiftMode === 'p3'
             ? AOD_ORBIT[3]
             : [0, 0];
-  const ox = targetAodOffset[0] * (1 - t);
-  const oy = targetAodOffset[1] * (1 - t);
+  const ox = t > 0.001 ? 0 : targetAodOffset[0];
+  const oy = t > 0.001 ? 0 : targetAodOffset[1];
 
   ctx.clearRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
   ctx.fillStyle = '#000000';
@@ -772,23 +888,18 @@ export function renderGarminPreview(
   ctx.arc(cx, cy, GARMIN_SCREEN[0] / 2, 0, Math.PI * 2);
   ctx.clip();
 
-  // Choreographed zero-shift curves for silky Active <-> AOD crossfade:
-  // 1) Dial backdrop + capsule shells fade in first (t: 0.0 -> 0.45)
+  // Synchronized zero-shift crossfade curves matching NixieView.mc wake ignition:
   const shellAlpha = clamp01(t / 0.45);
-  // 2) Active glowing digits ignite in place (t: 0.25 -> 0.72) while AOD wireframes crossfade out (t: 0.30 -> 0.70)
   const activeDigitAlpha = clamp01((t - 0.25) / 0.47);
   const aodAlpha = clamp01(1 - (t - 0.25) / 0.45);
-  // 3) Plasma glow & widgets bloom smoothly (t: 0.45 -> 1.0)
   const glowAlpha = clamp01((t - 0.45) / 0.55);
   const widgetsAlpha = clamp01((t - 0.38) / 0.62);
 
-  // 1. Micro-PCB horological dial plate (RGB565-dithered diffuse sapphire sheen pre-baked into opaque dial_bg_l.png)
   if (options.showDialBackdrop && shellAlpha > 0.005 && bundle.garmin.dial_bg_l) {
     ctx.save();
     ctx.globalAlpha = shellAlpha;
     ctx.drawImage(bundle.garmin.dial_bg_l, 0, 0);
 
-    // Very subtle warm phosphor spill cast onto the dark dial plate around the 5 recessed windows
     if (glowAlpha > 0.005) {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'screen';
@@ -802,34 +913,32 @@ export function renderGarminPreview(
     ctx.restore();
   }
 
-  // 2. 4 Recessed Nixie L Windows + 5th Recessed Colon Window (locked 1:1 with AOD grid)
   if (shellAlpha > 0.005 || activeDigitAlpha > 0.005 || glowAlpha > 0.005) {
     xs.forEach((x, idx) => {
-      drawTubeLToContext(ctx, bundle, options.digits[idx], lamp, x + ox, y0 + oy, {
+      drawTubeLToContext(ctx, bundle, options.digits[idx], lamp, x, y0, {
         shell: shellAlpha,
         glow: glowAlpha,
         digit: activeDigitAlpha,
       });
     });
 
-    // 5th central slender recessed colon window + miniature cylindrical neon bulb
     if (shellAlpha > 0.005 && bundle.garmin.colon_shell_l) {
       ctx.save();
       ctx.globalAlpha = shellAlpha;
-      ctx.drawImage(bundle.garmin.colon_shell_l, colX + ox, y0 + oy);
+      ctx.drawImage(bundle.garmin.colon_shell_l, colX, y0);
       ctx.restore();
     }
 
     if (options.colonVisible) {
-      const hotCore = mixRgb(lamp, [255, 224, 138], 0.56);
+      const hotCore = mixRgb(lamp, [255, 249, 240], 0.54);
       if (glowAlpha > 0.005 && bundle.garmin.glow_colon_l) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = glowAlpha * 0.92;
         ctx.drawImage(
           getTintedCanvas(bundle.garmin.glow_colon_l, lamp, 'L-glow-colon'),
-          colX + ox,
-          y0 + wy + oy
+          colX,
+          y0 + wy
         );
         ctx.restore();
       }
@@ -838,20 +947,23 @@ export function renderGarminPreview(
         ctx.globalAlpha = activeDigitAlpha;
         ctx.drawImage(
           getTintedCanvas(bundle.garmin.colon_l, hotCore, 'L-colon'),
-          colX + ox,
-          y0 + wy + oy
+          colX,
+          y0 + wy
         );
         ctx.restore();
       }
     }
   }
 
-  // 3. AOD Hollow Contour Digits (outer rim tracing Active digit silhouette, empty #000000 interior -> zero jump!)
+  const rawAodFactor = options.aodBrightness ?? AOD_DEFAULT_BRIGHTNESS;
+  const aodFactor = options.aodDndDim ? 0.35 : rawAodFactor;
+
   if (aodAlpha > 0.005) {
-    const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
+    const aodRgb = mixRgb([0, 0, 0], baseLamp, aodFactor);
     ctx.save();
     ctx.globalAlpha = aodAlpha;
     options.digits.forEach((d, idx) => {
+      if (d < 0) return;
       const sp = bundle.garmin[`aod_digit_${d}`];
       if (!sp) return;
       const tinted = getTintedCanvas(sp, aodRgb, `aod-${d}`);
@@ -868,7 +980,6 @@ export function renderGarminPreview(
     ctx.restore();
   }
 
-  // 4. Universal Top Header Widget Slots (nixie_22 · y = 123): independent Active & AOD sets, auto-centered when only 1 is visible
   const activeLeft = options.activeSlots.headerLeft;
   const activeRight = options.activeSlots.headerRight;
   const aodLeft = options.aodSlots.headerLeft;
@@ -879,8 +990,11 @@ export function renderGarminPreview(
   const hasLeftAod = aodLeft.enabled && aodLeft.value.trim().length > 0;
   const hasRightAod = aodRight.enabled && aodRight.value.trim().length > 0;
 
-  const headerActiveTextRgb = mixRgb(lamp, [255, 240, 210], 0.32);
-  const headerAodRgb = mixRgb([0, 0, 0], lamp, 0.30);
+  const silverHeaderRgb: RgbTuple = [216, 220, 227];
+  const headerActiveIconRgb = dataColorMode === 'silver' ? silverHeaderRgb : lamp;
+  const headerActiveTextRgb =
+    dataColorMode === 'silver' ? silverHeaderRgb : mixRgb(lamp, [255, 255, 255], 0.40);
+  const headerAodRgb = mixRgb([0, 0, 0], baseLamp, aodFactor);
 
   if (t > 0.005) {
     const leftXActive = hasRightActive ? HEADER_DATE_LEFT_X : cx;
@@ -891,9 +1005,9 @@ export function renderGarminPreview(
         ctx,
         bundle,
         activeLeft,
-        Math.round(leftXActive + ox),
-        Math.round(DATE_LINE_Y + oy),
-        lamp,
+        Math.round(leftXActive),
+        DATE_LINE_Y,
+        headerActiveIconRgb,
         headerActiveTextRgb,
         t,
         false
@@ -904,9 +1018,9 @@ export function renderGarminPreview(
         ctx,
         bundle,
         activeRight,
-        Math.round(rightXActive + ox),
-        Math.round(DATE_LINE_Y + oy),
-        lamp,
+        Math.round(rightXActive),
+        DATE_LINE_Y,
+        headerActiveIconRgb,
         headerActiveTextRgb,
         t,
         false
@@ -946,16 +1060,30 @@ export function renderGarminPreview(
     }
   }
 
-  // 5. Peripheral Widget Slots (Top ring, Bottom ring, Left & Right arcs) — Active glowing + AMOLED-safe AOD outline
   drawGarminWidgets(
     ctx,
     bundle,
     lamp,
+    dataColorMode,
     options.activeSlots,
     options.useGarminApproxGlow,
     widgetsAlpha
   );
-  drawGarminAodWidgets(ctx, bundle, lamp, options.aodSlots, aodAlpha, ox, oy);
+  drawGarminAodWidgets(ctx, bundle, baseLamp, options.aodSlots, aodAlpha, ox, oy, aodFactor);
+
+  // Uniform Active brightness + Idle backlight fade scrim (matches NixieView.mc scrimAlpha)
+  const dimMix = clamp01(options.idleDimMix ?? 0);
+  const baseScrim = 1 - activeBright;
+  const maxDimScrim = baseScrim > 0.31 ? 0.745 : 0.612;
+  const scrimAlpha = baseScrim + (maxDimScrim - baseScrim) * dimMix;
+  if (scrimAlpha > 0.005 && t > 0.05) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${scrimAlpha * t})`;
+    ctx.fillRect(0, 0, GARMIN_SCREEN[0], GARMIN_SCREEN[1]);
+  }
+
+  if (options.showSystemOverlay) {
+    drawGarminTopDrawerOverlay(ctx);
+  }
 
   ctx.restore();
 
@@ -971,6 +1099,14 @@ export function renderGarminPreview(
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.arc(cx, cy, 215, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Top 34px Garmin flashlight / lock drawer zone indicator
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(95, TOP_CLEARANCE_Y);
+    ctx.lineTo(GARMIN_SCREEN[0] - 95, TOP_CLEARANCE_Y);
     ctx.stroke();
 
     ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';

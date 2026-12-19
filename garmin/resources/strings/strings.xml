@@ -2,61 +2,101 @@
 <strings>
     <string id="AppName">Nixie Pro</string>
 
-    <string id="SetLampColor">Lamp Color</string>
-    <string id="SetWidgetAccent">Widget Accent</string>
-    <string id="SetDialBackdrop">Dial Micro-PCB Backdrop</string>
+    <string id="MenuData">Data</string>
+    <string id="MenuAlwaysOn">Always On</string>
+    <string id="MenuStyle">Style</string>
+    <string id="MenuAodData">AOD Data</string>
+    <string id="MenuAodDataTitle">AOD Data</string>
+
+    <string id="SetLampColor">Accent Color</string>
+    <string id="SetWidgetAccent">Data Color</string>
+    <string id="SetActiveBrightness">Active Brightness</string>
+    <string id="SetIdleDim">Idle Auto-Dim</string>
+    <string id="SetWakeAnim">Smooth Transitions</string>
+    <string id="SetDialBackdrop">Dial Background</string>
     <string id="SetTimeFormat">Time Format</string>
-    <string id="SetLeadingZero">Leading Zero</string>
-    <string id="SetColonBlink">Colon 1Hz Blink (Active)</string>
-    <string id="SetWakeAnim">Wake Glow Animation</string>
-    <string id="SetHeaderLeft">Header Left Slot</string>
-    <string id="SetHeaderRight">Header Right Slot</string>
+    <string id="SetColonBlink">Seconds Colon (1 Hz)</string>
+    <string id="SetLeadingZero">Leading Zero (09:05)</string>
     <string id="SetDateFormat">Date Format</string>
-    <string id="SetSlot1">Slot 1 (Top Ring)</string>
-    <string id="SetSlot2">Slot 2 (Bottom Ring)</string>
-    <string id="SetSlot3">Slot 3 (Left Arc)</string>
-    <string id="SetSlot4">Slot 4 (Right Arc)</string>
-    <string id="SetAodMirror">AOD Mirrors Active Slots</string>
-    <string id="SetAodHeaderLeft">AOD Header Left</string>
-    <string id="SetAodHeaderRight">AOD Header Right</string>
-    <string id="SetAodSlot1">AOD Slot 1 (Top Ring)</string>
-    <string id="SetAodSlot2">AOD Slot 2 (Bottom Ring)</string>
-    <string id="SetAodSlot3">AOD Slot 3 (Left Arc)</string>
-    <string id="SetAodSlot4">AOD Slot 4 (Right Arc)</string>
 
-    <string id="ColorAmber">Classic Nixie Amber</string>
-    <string id="ColorCrimson">Crimson Red</string>
-    <string id="ColorEmerald">VFD Emerald</string>
-    <string id="ColorCyan">Ice Cyan</string>
-    <string id="ColorViolet">Neon Violet</string>
-    <string id="ColorTungsten">Tungsten White</string>
+    <string id="SetAodBrightness">AOD Brightness</string>
+    <string id="SetAodDndDim">DND Auto-Dim</string>
+    <string id="SetAodBurnInShift">Burn-in Pixel Shift</string>
 
-    <string id="AccentLamp">Match Lamp Bright</string>
-    <string id="AccentSilver">Titanium Silver</string>
+    <string id="SlotTopLeft">Top Left</string>
+    <string id="SlotTopRight">Top Right</string>
+    <string id="SlotTopGauge">Top Gauge</string>
+    <string id="SlotBottomGauge">Bottom Gauge</string>
+    <string id="SlotLeftArc">Left Arc</string>
+    <string id="SlotRightArc">Right Arc</string>
+
+    <string id="SetAodHeaderLeft">AOD · Top Left</string>
+    <string id="SetAodHeaderRight">AOD · Top Right</string>
+    <string id="SetAodSlot1">AOD · Top Gauge</string>
+    <string id="SetAodSlot2">AOD · Bottom Gauge</string>
+    <string id="SetAodSlot3">AOD · Left Arc</string>
+    <string id="SetAodSlot4">AOD · Right Arc</string>
+
+    <string id="ColorAmber">Amber</string>
+    <string id="ColorCrimson">Crimson</string>
+    <string id="ColorEmerald">Emerald</string>
+    <string id="ColorCyan">Cyan</string>
+    <string id="ColorViolet">Violet</string>
+    <string id="ColorTungsten">Warm White</string>
+    <string id="ColorFlame">Flame Orange</string>
+    <string id="ColorGold">Gold</string>
+    <string id="ColorLemon">Solar Yellow</string>
+    <string id="ColorLime">Lime</string>
+    <string id="ColorMint">Green</string>
+    <string id="ColorTeal">Teal</string>
+    <string id="ColorCobalt">Cobalt Blue</string>
+    <string id="ColorIndigo">Indigo</string>
+    <string id="ColorMagenta">Magenta</string>
+    <string id="ColorCoral">Coral</string>
+    <string id="ColorIvory">Ivory</string>
+    <string id="ColorSilver">Ice</string>
+
+    <string id="ActiveBrightSoft">60% Soft</string>
+    <string id="ActiveBrightBalanced">80% Balanced</string>
+    <string id="ActiveBrightVivid">100% Vivid</string>
+
+    <string id="IdleDimOff">Off</string>
+    <string id="IdleDim5s">5s Fade</string>
+    <string id="IdleDim8s">8s Fade</string>
+
+    <string id="AodBrightNight">35% Night</string>
+    <string id="AodBrightLow">55% Subtle</string>
+    <string id="AodBrightMed">80% Balanced</string>
+    <string id="AodBrightHigh">100% High</string>
+
+    <string id="AccentLamp">Match Accent</string>
+    <string id="AccentSilver">White</string>
 
     <string id="TimeSystem">System</string>
     <string id="Time12h">12-Hour</string>
     <string id="Time24h">24-Hour</string>
 
+    <string id="DateSystem">System</string>
     <string id="DateDowDay">THU 19</string>
     <string id="DateDayMon">19 DEC</string>
     <string id="DateMonDay">DEC 19</string>
 
+    <string id="MetricMirrorActive">Same as Active</string>
     <string id="MetricOff">Off</string>
     <string id="MetricSteps">Steps</string>
-    <string id="MetricBattery">Watch Battery</string>
-    <string id="MetricBodyBattery">Body Battery</string>
-    <string id="MetricFloors">Floors</string>
-    <string id="MetricActiveMin">Active Minutes</string>
-    <string id="MetricStress">Stress</string>
-    <string id="MetricHeart">Heart Rate</string>
-    <string id="MetricTemp">Weather / Temp</string>
     <string id="MetricDate">Date</string>
+    <string id="MetricTemp">Temperature</string>
+    <string id="MetricBodyBattery">Body Battery</string>
+    <string id="MetricBattery">Battery</string>
+    <string id="MetricStress">Stress</string>
+    <string id="MetricFloors">Floors Climbed</string>
+    <string id="MetricHeart">Heart Rate</string>
+    <string id="MetricActiveMin">Intensity Minutes</string>
 
     <string id="OptOn">On</string>
     <string id="OptOff">Off</string>
-    <string id="MenuAodSlots">AOD Slots (Custom)</string>
-    <string id="MenuAodSlotsTitle">AOD Slots</string>
-    <string id="SubMirroringActive">Mirroring Active</string>
-    <string id="SubCustom">Custom</string>
+    <string id="OptLeadingZeroOn">09:05</string>
+    <string id="OptLeadingZeroOff">9:05</string>
+    <string id="ResetDefaults">Reset Defaults</string>
+    <string id="ResetConfirm">Reset to defaults?</string>
 </strings>

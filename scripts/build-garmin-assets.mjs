@@ -11,7 +11,7 @@ const OUT_DIRS = [
   path.join(ROOT, 'public/nixie/garmin/drawables'),
 ];
 
-// Canonical v1.12 Garmin L geometry — wider 376x170 time block, symmetric 39px margins (clears r=207.5 arc ticks!)
+// Canonical v1.16 Garmin L geometry — wider 376x170 time block, symmetric 39px margins (clears r=207.5 arc ticks!)
 const SCREEN_S = 454;
 const TUBE_W = 88;
 const TUBE_H = 170;
@@ -1008,15 +1008,17 @@ async function rasterizeWhiteIconFromSvg(svgStr, size) {
 async function buildZeroTransformIcons() {
   const iconsDir = path.join(ROOT, 'assets/icons');
   for (const name of ICON_NAMES) {
-    const svgRaw = fs.readFileSync(path.join(iconsDir, `${name}.svg`), 'utf8');
+    const svgActive = fs.readFileSync(path.join(iconsDir, `${name}.svg`), 'utf8');
+    const aodPath = path.join(iconsDir, `${name}_aod.svg`);
+    const svgAod = fs.existsSync(aodPath)
+      ? fs.readFileSync(aodPath, 'utf8')
+      : svgActive.replace(/stroke-width="[^"]+"/, 'stroke-width="1.35"');
 
-    // 1. Active peripheral slots 1-4: crisp 24x24
-    const png24 = await rasterizeWhiteIconFromSvg(svgRaw, 24);
-    // 2. Active header slots L/R: native 18x18 (zero runtime :transform!)
-    const svgSm = svgRaw.replace(/stroke-width="[^"]+"/, 'stroke-width="2.1"');
-    const png18 = await rasterizeWhiteIconFromSvg(svgSm, 18);
-    // 3. AOD all slots: thin 1.35px stroke-only 20x20 outline (burn-in safe + low OLED power + zero runtime :transform!)
-    const svgAod = svgRaw.replace(/stroke-width="[^"]+"/, 'stroke-width="1.35"');
+    // 1. Active peripheral slots 1-4: crisp 24x24 Garmin-style solid silhouettes
+    const png24 = await rasterizeWhiteIconFromSvg(svgActive, 24);
+    // 2. Active header slots: native 18x18 (zero runtime :transform)
+    const png18 = await rasterizeWhiteIconFromSvg(svgActive, 18);
+    // 3. AOD all slots: thin 1.35px stroke-only 20x20 outline (burn-in safe + zero runtime :transform)
     const pngAod = await rasterizeWhiteIconFromSvg(svgAod, 20);
 
     for (const dir of OUT_DIRS) {
@@ -1025,7 +1027,7 @@ async function buildZeroTransformIcons() {
       fs.writeFileSync(path.join(dir, `icon_${name}_aod.png`), pngAod);
     }
   }
-  console.log('Built 27 zero-transform pure-white icons (9x 24px Active, 9x 18px Header, 9x 20px thin AOD)');
+  console.log('Built 27 zero-transform pure-white icons (9x 24px Active solid, 9x 18px Header solid, 9x 20px thin AOD)');
 }
 
 function writeCanonicalDrawablesXml() {
@@ -1067,7 +1069,7 @@ async function main() {
   await buildContainedDaliborFarnyDigitsAndColons();
   await buildZeroTransformIcons();
   writeCanonicalDrawablesXml();
-  console.log('ALL 64 GARMIN L v1.14 AUDITED & OPTIMIZED ASSETS REBUILT SUCCESSFULLY.');
+  console.log('ALL 64 GARMIN L v1.16 AUDITED & OPTIMIZED ASSETS REBUILT SUCCESSFULLY.');
 }
 
 main().catch((err) => {

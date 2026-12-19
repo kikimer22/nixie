@@ -8,6 +8,18 @@
             <listEntry value="3">@Strings.ColorCyan</listEntry>
             <listEntry value="4">@Strings.ColorViolet</listEntry>
             <listEntry value="5">@Strings.ColorTungsten</listEntry>
+            <listEntry value="6">@Strings.ColorFlame</listEntry>
+            <listEntry value="7">@Strings.ColorGold</listEntry>
+            <listEntry value="8">@Strings.ColorLemon</listEntry>
+            <listEntry value="9">@Strings.ColorLime</listEntry>
+            <listEntry value="10">@Strings.ColorMint</listEntry>
+            <listEntry value="11">@Strings.ColorTeal</listEntry>
+            <listEntry value="12">@Strings.ColorCobalt</listEntry>
+            <listEntry value="13">@Strings.ColorIndigo</listEntry>
+            <listEntry value="14">@Strings.ColorMagenta</listEntry>
+            <listEntry value="15">@Strings.ColorCoral</listEntry>
+            <listEntry value="16">@Strings.ColorIvory</listEntry>
+            <listEntry value="17">@Strings.ColorSilver</listEntry>
         </settingConfig>
     </setting>
 
@@ -16,6 +28,26 @@
             <listEntry value="0">@Strings.AccentLamp</listEntry>
             <listEntry value="1">@Strings.AccentSilver</listEntry>
         </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.activeBrightness" title="@Strings.SetActiveBrightness">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ActiveBrightSoft</listEntry>
+            <listEntry value="1">@Strings.ActiveBrightBalanced</listEntry>
+            <listEntry value="2">@Strings.ActiveBrightVivid</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.idleDimMode" title="@Strings.SetIdleDim">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.IdleDimOff</listEntry>
+            <listEntry value="1">@Strings.IdleDim5s</listEntry>
+            <listEntry value="2">@Strings.IdleDim8s</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.wakeAnim" title="@Strings.SetWakeAnim">
+        <settingConfig type="boolean"/>
     </setting>
 
     <setting propertyKey="@Properties.showDialBackdrop" title="@Strings.SetDialBackdrop">
@@ -30,195 +62,211 @@
         </settingConfig>
     </setting>
 
-    <setting propertyKey="@Properties.leadingZero" title="@Strings.SetLeadingZero">
-        <settingConfig type="boolean"/>
-    </setting>
-
     <setting propertyKey="@Properties.colonBlink" title="@Strings.SetColonBlink">
         <settingConfig type="boolean"/>
     </setting>
 
-    <setting propertyKey="@Properties.wakeAnim" title="@Strings.SetWakeAnim">
+    <setting propertyKey="@Properties.leadingZero" title="@Strings.SetLeadingZero">
         <settingConfig type="boolean"/>
-    </setting>
-
-    <setting propertyKey="@Properties.headerLeft" title="@Strings.SetHeaderLeft">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="9">@Strings.MetricDate</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.headerRight" title="@Strings.SetHeaderRight">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="9">@Strings.MetricDate</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-        </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.dateFormat" title="@Strings.SetDateFormat">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.DateDowDay</listEntry>
-            <listEntry value="1">@Strings.DateDayMon</listEntry>
-            <listEntry value="2">@Strings.DateMonDay</listEntry>
+            <listEntry value="0">@Strings.DateSystem</listEntry>
+            <listEntry value="1">@Strings.DateDowDay</listEntry>
+            <listEntry value="2">@Strings.DateDayMon</listEntry>
+            <listEntry value="3">@Strings.DateMonDay</listEntry>
         </settingConfig>
     </setting>
 
-    <setting propertyKey="@Properties.slot1" title="@Strings.SetSlot1">
+    <setting propertyKey="@Properties.aodBrightness" title="@Strings.SetAodBrightness">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="0">@Strings.AodBrightNight</listEntry>
+            <listEntry value="1">@Strings.AodBrightLow</listEntry>
+            <listEntry value="2">@Strings.AodBrightMed</listEntry>
+            <listEntry value="3">@Strings.AodBrightHigh</listEntry>
         </settingConfig>
     </setting>
 
-    <setting propertyKey="@Properties.slot2" title="@Strings.SetSlot2">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="9">@Strings.MetricDate</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.slot3" title="@Strings.SetSlot3">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.slot4" title="@Strings.SetSlot4">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.aodMirrorActive" title="@Strings.SetAodMirror">
+    <setting propertyKey="@Properties.aodDndDim" title="@Strings.SetAodDndDim">
         <settingConfig type="boolean"/>
+    </setting>
+
+    <setting propertyKey="@Properties.aodBurnInShift" title="@Strings.SetAodBurnInShift">
+        <settingConfig type="boolean"/>
+    </setting>
+
+    <setting propertyKey="@Properties.headerLeft" title="@Strings.SlotTopLeft">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.headerRight" title="@Strings.SlotTopRight">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.slot1" title="@Strings.SlotTopGauge">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.slot2" title="@Strings.SlotBottomGauge">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.slot3" title="@Strings.SlotLeftArc">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.slot4" title="@Strings.SlotRightArc">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
+        </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodHeaderLeft" title="@Strings.SetAodHeaderLeft">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
+            <listEntry value="1">@Strings.MetricSteps</listEntry>
             <listEntry value="9">@Strings.MetricDate</listEntry>
             <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
             <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
             <listEntry value="6">@Strings.MetricStress</listEntry>
             <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
             <listEntry value="5">@Strings.MetricActiveMin</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodHeaderRight" title="@Strings.SetAodHeaderRight">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
-            <listEntry value="9">@Strings.MetricDate</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
             <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
             <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
             <listEntry value="6">@Strings.MetricStress</listEntry>
             <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
             <listEntry value="5">@Strings.MetricActiveMin</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodSlot1" title="@Strings.SetAodSlot1">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
             <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
             <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodSlot2" title="@Strings.SetAodSlot2">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
             <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
-            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
-            <listEntry value="4">@Strings.MetricFloors</listEntry>
-            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
-            <listEntry value="7">@Strings.MetricHeart</listEntry>
-            <listEntry value="8">@Strings.MetricTemp</listEntry>
             <listEntry value="9">@Strings.MetricDate</listEntry>
+            <listEntry value="8">@Strings.MetricTemp</listEntry>
+            <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
+            <listEntry value="4">@Strings.MetricFloors</listEntry>
+            <listEntry value="7">@Strings.MetricHeart</listEntry>
+            <listEntry value="5">@Strings.MetricActiveMin</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodSlot3" title="@Strings.SetAodSlot3">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
             <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
             <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
             <listEntry value="4">@Strings.MetricFloors</listEntry>
             <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
         </settingConfig>
     </setting>
 
     <setting propertyKey="@Properties.aodSlot4" title="@Strings.SetAodSlot4">
         <settingConfig type="list">
+            <listEntry value="-1">@Strings.MetricMirrorActive</listEntry>
             <listEntry value="0">@Strings.MetricOff</listEntry>
             <listEntry value="1">@Strings.MetricSteps</listEntry>
-            <listEntry value="2">@Strings.MetricBattery</listEntry>
             <listEntry value="3">@Strings.MetricBodyBattery</listEntry>
+            <listEntry value="2">@Strings.MetricBattery</listEntry>
+            <listEntry value="6">@Strings.MetricStress</listEntry>
             <listEntry value="4">@Strings.MetricFloors</listEntry>
             <listEntry value="5">@Strings.MetricActiveMin</listEntry>
-            <listEntry value="6">@Strings.MetricStress</listEntry>
         </settingConfig>
     </setting>
 </settings>

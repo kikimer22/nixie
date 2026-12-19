@@ -2,7 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Layers, Type, Grid } from 'lucide-react';
 import { NixieAssetBundle } from '../nixie/assets';
 import { drawBMFontCentered, drawTubeLToContext } from '../nixie/compositor';
-import { ICON_NAMES, IN18_STACK_FRONT_TO_BACK, TUBE_L, hexToRgb, mixRgb } from '../nixie/spec';
+import {
+  AOD_DEFAULT_BRIGHTNESS,
+  ICON_NAMES,
+  IN18_STACK_FRONT_TO_BACK,
+  TUBE_L,
+  hexToRgb,
+  mixRgb,
+} from '../nixie/spec';
 
 interface LayerInspectorProps {
   bundle: NixieAssetBundle;
@@ -38,7 +45,7 @@ const SingleLayerCanvas: React.FC<{
     if (layer === 'aod') {
       const sp = bundle.garmin[`aod_digit_${digit}`];
       if (!sp) return;
-      const aodRgb = mixRgb([0, 0, 0], lamp, 0.30);
+      const aodRgb = mixRgb([0, 0, 0], lamp, AOD_DEFAULT_BRIGHTNESS);
       const tmp = document.createElement('canvas');
       tmp.width = sp.naturalWidth;
       tmp.height = sp.naturalHeight;
@@ -80,7 +87,7 @@ const SingleLayerCanvas: React.FC<{
     } else if (layer === 'glow' || layer === 'digit') {
       const img = bundle.garmin[`${layer}_${digit}_l`];
       if (!img) return;
-      const tint = layer === 'glow' ? lamp : mixRgb(lamp, [255, 255, 255], 0.45);
+      const tint = layer === 'glow' ? lamp : mixRgb(lamp, [255, 249, 240], 0.54);
       const tmp = document.createElement('canvas');
       tmp.width = img.naturalWidth;
       tmp.height = img.naturalHeight;
@@ -228,7 +235,7 @@ export const LayerInspector: React.FC<LayerInspectorProps> = ({ bundle, lampHex 
               Garmin Widget Icons (24×24 Pure-White Masks)
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Rasterized from geometric SVGs in assets/icons/ and tinted via Connect IQ :tintColor
+              Garmin-style solid silhouettes for Active slots & hollow contours for AOD
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
