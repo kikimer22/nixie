@@ -29,5 +29,7 @@ fi
 
 mkdir -p "$GARMIN_DIR/bin"
 cd "$GARMIN_DIR"
+rm -f bin/NixiePro.iq
 "$SDK/bin/monkeyc" -e -f monkey.jungle -o bin/NixiePro.iq -y "$DEVELOPER_KEY" -l 3 -w
+ls -lh bin/NixiePro.iq
 printf 'Exported store package: %s/bin/NixiePro.iq\n' "$GARMIN_DIR"
