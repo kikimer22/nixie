@@ -105,8 +105,8 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
 
   const specCaption =
     powerMode === 'aod'
-      ? `fēnix 8 · Hollow Contour AOD (${AOD_STROKE_PX}px · ${scaleTag}) · Wake aligns (0, 0) · ${aodBurnInShift ? shiftLabel : 'Shift Off'}`
-      : `fēnix 8 · 454×454 AMOLED · ${scaleTag} · ${wakeAnim ? '280ms Ignition' : 'Instant Wake'}`;
+      ? `fēnix 9 Pro · Hollow Contour AOD (${AOD_STROKE_PX}px · ${scaleTag}) · Wake aligns (0, 0) · ${aodBurnInShift ? shiftLabel : 'Shift Off'}`
+      : `fēnix 9 Pro · 454×454 AMOLED · ${scaleTag} · ${wakeAnim ? '280ms Ignition' : 'Instant Wake'}`;
 
   return (
     <div className="flex flex-col justify-between h-full">
@@ -123,7 +123,7 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
           <svg
             viewBox="0 0 600 700"
             className="absolute inset-0 w-full h-full drop-shadow-[0_32px_55px_rgba(0,0,0,0.92)]"
-            aria-label="Garmin fēnix 8 47mm Titanium Watch Hardware"
+            aria-label="Garmin fēnix 9 Pro 47mm Titanium Watch Hardware"
           >
             <defs>
               <linearGradient id="strapTopFade" x1="0" y1="0" x2="0" y2="1">

@@ -52,6 +52,7 @@ class DataService {
     private var _cachedDateFmt as Number = -1;
     private var _cachedTempKey as Number = SENTINEL;
     private var _lastWeatherSec as Number = -1;
+    private var _lastValidWeatherSec as Number = -1;
     private var _weatherRetrySec as Number = 300;
     private var _cachedWeatherTempC as Float? = null;
 
@@ -494,18 +495,24 @@ class DataService {
             var nowSec = Time.now().value();
             if (_lastWeatherSec < 0 || nowSec < _lastWeatherSec || (nowSec - _lastWeatherSec) >= _weatherRetrySec) {
                 _lastWeatherSec = nowSec;
-                _cachedWeatherTempC = null;
                 _weatherRetrySec = 30;
+                var fetched = false;
                 try {
                     var cond = Weather.getCurrentConditions();
                     if (cond != null) {
                         var ct = cond.temperature;
                         if (ct != null) {
                             _cachedWeatherTempC = ct.toFloat();
+                            _lastValidWeatherSec = nowSec;
                             _weatherRetrySec = 300;
+                            fetched = true;
                         }
                     }
                 } catch (e instanceof Lang.Exception) {
+                }
+                if (!fetched && (_lastValidWeatherSec < 0 || nowSec < _lastValidWeatherSec || (nowSec - _lastValidWeatherSec) >= 1800)) {
+                    _cachedWeatherTempC = null;
+                    _lastValidWeatherSec = -1;
                 }
             }
             tempC = _cachedWeatherTempC;

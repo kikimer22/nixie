@@ -201,7 +201,9 @@ class NixieView extends WatchUi.WatchFace {
         }
 
         // Track active seconds cleanly for smooth idle backlight dimming
-        if (clock.sec != _lastActiveClockSec) {
+        if (_lastActiveClockSec < 0) {
+            _lastActiveClockSec = clock.sec;
+        } else if (clock.sec != _lastActiveClockSec) {
             _lastActiveClockSec = clock.sec;
             if (_wakeStep >= WAKE_STEPS && !_isDimming && _dimStep == 0) {
                 _activeElapsedSec += 1;

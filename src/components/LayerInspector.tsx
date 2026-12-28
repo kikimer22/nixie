@@ -202,7 +202,7 @@ export const LayerInspector: React.FC<LayerInspectorProps> = ({ bundle, lampHex 
               },
               { id: 'front', title: '5. shell_front_l', meta: 'Glass + hex mesh' },
               { id: 'composite', title: 'Composite L', meta: 'Z-occluded Tube' },
-              { id: 'aod', title: `aod_digit_${digit}`, meta: `${TUBE_L.digit.join('×')} · hollow 1.3px` },
+              { id: 'aod', title: `aod_digit_${digit}`, meta: `${TUBE_L.digit.join('×')} · 1.3px` },
             ] as const
           ).map((card) => (
             <div

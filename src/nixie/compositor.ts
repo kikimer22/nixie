@@ -1058,7 +1058,8 @@ export function renderGarminPreview(
   const hasRightAod = aodRight.enabled && aodRight.value.trim().length > 0;
 
   const silverHeaderRgb: RgbTuple = [216, 220, 227];
-  const headerActiveIconRgb = dataColorMode === 'silver' ? silverHeaderRgb : lamp;
+  const silverHeaderIconRgb: RgbTuple = [208, 213, 221];
+  const headerActiveIconRgb = dataColorMode === 'silver' ? silverHeaderIconRgb : lamp;
   const headerActiveTextRgb =
     dataColorMode === 'silver' ? silverHeaderRgb : mixRgb(lamp, [255, 255, 255], 0.40);
   const headerAodRgb = mixRgb([0, 0, 0], baseLamp, aodFactor);

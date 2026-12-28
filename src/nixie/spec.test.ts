@@ -144,3 +144,96 @@ test('Palette, native metrics, and power dimming steps match Garmin settings', (
     ]
   );
 });
+
+test('Garmin resources, metadata, and Monkey C constants stay in 1:1 parity with web preview', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const crypto = await import('node:crypto');
+  const spec = await import('./spec');
+
+  // 1. Metadata & HTML spec version sync
+  const metadata = JSON.parse(fs.readFileSync('metadata.json', 'utf8'));
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(metadata.description.includes(`Spec v${spec.SPEC_VERSION}`));
+  assert.ok(html.includes(`Spec v${spec.SPEC_VERSION}`));
+
+  // 2. All 64 drawables byte-synced between garmin/ and public/
+  const gDir = 'garmin/resources/drawables';
+  const pDir = 'public/nixie/garmin/drawables';
+  const gPngs = fs.readdirSync(gDir).filter((f) => f.endsWith('.png')).sort();
+  const pPngs = fs.readdirSync(pDir).filter((f) => f.endsWith('.png')).sort();
+  assert.equal(gPngs.length, spec.GARMIN_EXPECTED_BITMAPS);
+  assert.deepEqual(gPngs, pPngs);
+  for (const f of gPngs) {
+    const h1 = crypto.createHash('sha256').update(fs.readFileSync(path.join(gDir, f))).digest('hex');
+    const h2 = crypto.createHash('sha256').update(fs.readFileSync(path.join(pDir, f))).digest('hex');
+    assert.equal(h1, h2, `Drawable mismatch: ${f}`);
+  }
+
+  // 3. XML settings/properties/strings parity
+  const propsXml = fs.readFileSync('garmin/resources/settings/properties.xml', 'utf8');
+  const settingsXml = fs.readFileSync('garmin/resources/settings/settings.xml', 'utf8');
+  const strEn = fs.readFileSync('garmin/resources/strings/strings.xml', 'utf8');
+  const strUkr = fs.readFileSync('garmin/resources-ukr/strings/strings.xml', 'utf8');
+  const propIds = [...propsXml.matchAll(/<property id="([^"]+)"/g)].map((m) => m[1]);
+  const settingKeys = [...settingsXml.matchAll(/propertyKey="@Properties\.([^"]+)"/g)].map((m) => m[1]);
+  for (const k of settingKeys) {
+    assert.ok(propIds.includes(k), `Setting references missing property: ${k}`);
+  }
+  const enIds = [...strEn.matchAll(/<string id="([^"]+)"/g)].map((m) => m[1]).sort();
+  const ukrIds = [...strUkr.matchAll(/<string id="([^"]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(enIds, ukrIds);
+  for (const [, ref] of settingsXml.matchAll(/@Strings\.([A-Za-z0-9_]+)/g)) {
+    assert.ok(enIds.includes(ref), `Missing string ID: ${ref}`);
+  }
+
+  // 4. Constants parity across HeaderRenderer, WidgetRenderer, NixieSettings, NixieCompositor
+  const hdrMc = fs.readFileSync('garmin/source/HeaderRenderer.mc', 'utf8');
+  const wgtMc = fs.readFileSync('garmin/source/WidgetRenderer.mc', 'utf8');
+  const setMc = fs.readFileSync('garmin/source/NixieSettings.mc', 'utf8');
+  const cmpMc = fs.readFileSync('garmin/source/NixieCompositor.mc', 'utf8');
+
+  assert.equal(Number(hdrMc.match(/LINE_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.DATE_LINE_Y);
+  assert.equal(Number(hdrMc.match(/LEFT_X\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.HEADER_DATE_LEFT_X);
+  assert.equal(Number(hdrMc.match(/RIGHT_X\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.HEADER_WEATHER_RIGHT_X);
+  assert.equal(Number(wgtMc.match(/RING1_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.RING_TOP_Y);
+  assert.equal(Number(wgtMc.match(/VAL1_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.RING_TOP_VAL_Y);
+  assert.equal(Number(wgtMc.match(/RING2_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.RING_BOT_Y);
+  assert.equal(Number(wgtMc.match(/VAL2_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.RING_BOT_VAL_Y);
+  assert.equal(Number(wgtMc.match(/ARC_R\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.AOD_ARC_RADIUS);
+  assert.equal(Number(wgtMc.match(/SIDE_LEFT_X\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.SIDE_SLOT_LEFT_X);
+  assert.equal(Number(wgtMc.match(/SIDE_RIGHT_X\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.SIDE_SLOT_RIGHT_X);
+  assert.equal(Number(wgtMc.match(/SIDE_VAL_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.SIDE_SLOT_VALUE_Y);
+  assert.equal(Number(wgtMc.match(/SIDE_ICON_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]), spec.SIDE_SLOT_ICON_Y);
+
+  const parseArr = (name: string) =>
+    (setMc.match(new RegExp(`${name}[^=]*=\\s*\\[([^\\]]+)\\]`))?.[1] ?? '')
+      .split(',')
+      .map((s) => Number(s.trim().replace(/f$/i, '')));
+  assert.deepEqual(parseArr('CLOCK_SCALE_X'), spec.CLOCK_SIZE_OPTIONS.map((p) => p.scaleX));
+  assert.deepEqual(parseArr('CLOCK_SCALE_Y'), spec.CLOCK_SIZE_OPTIONS.map((p) => p.scaleY));
+  assert.deepEqual(parseArr('CLOCK_SHIFT_Y'), spec.CLOCK_SIZE_OPTIONS.map((p) => p.shiftY));
+  assert.deepEqual(parseArr('CLOCK_PAIR_GAPS'), spec.CLOCK_SIZE_OPTIONS.map((p) => p.pairGap));
+  assert.deepEqual(parseArr('CLOCK_COLON_GAPS'), spec.CLOCK_SIZE_OPTIONS.map((p) => p.colonGap));
+  assert.deepEqual(parseArr('DIGIT_WIDTH_SCALES'), spec.DIGIT_WIDTH_OPTIONS.map((p) => p.widthScale));
+  assert.equal(Number(propsXml.match(/id="clockSize"[^>]*>(\d+)</)?.[1]), spec.DEFAULT_CLOCK_SIZE);
+  assert.equal(Number(propsXml.match(/id="digitWidth"[^>]*>(\d+)</)?.[1]), spec.DEFAULT_DIGIT_WIDTH);
+  assert.equal(Number(propsXml.match(/id="widgetDefaultsVersion"[^>]*>(\d+)</)?.[1]), 6);
+
+  // 5. BufferedBitmap bounds contain Max + W116%
+  const bufX = Number(cmpMc.match(/BUF_X\s+as\s+Number\s*=\s*(\d+)/)?.[1]);
+  const bufY = Number(cmpMc.match(/BUF_Y\s+as\s+Number\s*=\s*(\d+)/)?.[1]);
+  const bufW = Number(cmpMc.match(/BUF_W\s+as\s+Number\s*=\s*(\d+)/)?.[1]);
+  const bufH = Number(cmpMc.match(/BUF_H\s+as\s+Number\s*=\s*(\d+)/)?.[1]);
+  const maxS = spec.CLOCK_SIZE_OPTIONS[2];
+  const maxW = spec.DIGIT_WIDTH_OPTIONS[2].widthScale;
+  const tw = 74 * maxS.scaleX;
+  const t0 = 227 - maxS.colonGap / 2 - tw / 2 - maxS.pairGap - tw;
+  const t3 = 227 + maxS.colonGap / 2 + tw / 2 + maxS.pairGap + tw;
+  assert.ok(t0 - 43.5 * maxS.scaleX >= bufX);
+  assert.ok(t0 + 0.5 * maxS.scaleX - 36 * maxS.scaleX * maxW >= bufX);
+  assert.ok(t3 + 44.5 * maxS.scaleX <= bufX + bufW);
+  assert.ok(t3 + 0.5 * maxS.scaleX + 36 * maxS.scaleX * maxW <= bufX + bufW);
+  assert.ok(227 + maxS.shiftY - 85 * maxS.scaleY >= bufY);
+  assert.ok(227 + maxS.shiftY + 85 * maxS.scaleY <= bufY + bufH);
+});

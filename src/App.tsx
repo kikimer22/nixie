@@ -595,12 +595,22 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#07080a] text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#07080a]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 md:py-0 md:h-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <span className="text-base font-semibold tracking-tight text-zinc-100 whitespace-nowrap shrink-0">
             Nixie Pro Studio
           </span>
 
-          <nav className="flex items-center gap-6 text-sm font-medium">
+          <button
+            type="button"
+            onClick={handleExportPng}
+            className="md:order-3 inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium bg-zinc-100 hover:bg-white text-zinc-950 transition whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Export 454px PNG</span>
+            <span className="sm:hidden">Export PNG</span>
+          </button>
+
+          <nav className="md:order-2 w-full md:w-auto flex items-center justify-between sm:justify-start gap-4 sm:gap-6 text-sm font-medium border-t border-zinc-800/70 pt-2 md:border-t-0 md:pt-0">
             {(
               [
                 { id: 'studio', label: 'Watch Face' },
@@ -612,7 +622,7 @@ export function App() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer text-xs sm:text-sm ${
                   activeTab === id
                     ? 'border-orange-500 text-zinc-100'
                     : 'border-transparent text-zinc-400 hover:text-zinc-200'
@@ -622,15 +632,6 @@ export function App() {
               </button>
             ))}
           </nav>
-
-          <button
-            type="button"
-            onClick={handleExportPng}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-zinc-100 hover:bg-white text-zinc-950 transition whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export 454px PNG
-          </button>
         </div>
       </header>
 
@@ -673,7 +674,10 @@ export function App() {
                 powerMode={powerMode}
                 onPowerModeChange={(next) => animatePowerTransition(next, 280)}
                 activeBrightness={activeBrightness}
-                onActiveBrightnessChange={setActiveBrightness}
+                onActiveBrightnessChange={(factor) => {
+                  setActiveBrightness(factor);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 idleDimMode={idleDimMode}
                 onIdleDimModeChange={handleIdleDimModeChange}
                 wakeAnim={wakeAnim}
@@ -687,9 +691,15 @@ export function App() {
                 aodBurnInShift={aodBurnInShift}
                 onAodBurnInShiftChange={handleAodBurnInShiftChange}
                 dataColorMode={dataColorMode}
-                onDataColorModeChange={setDataColorMode}
+                onDataColorModeChange={(mode) => {
+                  setDataColorMode(mode);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 lampHex={lampHex}
-                onLampHexChange={setLampHex}
+                onLampHexChange={(hex) => {
+                  setLampHex(hex);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 useLiveClock={useLiveClock}
                 onUseLiveClockChange={setUseLiveClock}
                 manualTime={manualTime}
@@ -705,11 +715,20 @@ export function App() {
                 colonBlink={colonBlink}
                 onColonBlinkChange={setColonBlink}
                 showDialBackdrop={showDialBackdrop}
-                onShowDialBackdropChange={setShowDialBackdrop}
+                onShowDialBackdropChange={(val) => {
+                  setShowDialBackdrop(val);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 clockSize={clockSize}
-                onClockSizeChange={setClockSize}
+                onClockSizeChange={(size) => {
+                  setClockSize(size);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 digitWidth={digitWidth}
-                onDigitWidthChange={setDigitWidth}
+                onDigitWidthChange={(width) => {
+                  setDigitWidth(width);
+                  if (powerMode === 'active' && idleDimMixRef.current > 0) animateIdleDim(0, 120);
+                }}
                 useGarminApproxGlow={useGarminApproxGlow}
                 onUseGarminApproxGlowChange={setUseGarminApproxGlow}
                 activeSlots={activeSlots}

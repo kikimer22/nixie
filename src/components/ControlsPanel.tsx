@@ -371,6 +371,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
             />
             <input
               type="text"
+              aria-label="Custom tint hex color"
               value={lampHex}
               onChange={(e) => {
                 const v = e.target.value;
@@ -418,6 +419,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <input
               type="time"
+              aria-label="Reference time"
               value={manualTime}
               onChange={(e) => onManualTimeChange(e.target.value)}
               className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-zinc-800 text-xs font-mono-nixie text-zinc-100 focus:outline-none focus:border-zinc-500"
@@ -564,6 +566,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
         <div className="flex items-center justify-between gap-2 pt-1 text-xs text-zinc-300">
           <span className="text-zinc-400">Time Format</span>
           <select
+            aria-label="Time Format"
             value={timeFormat}
             onChange={(e) => onTimeFormatChange(e.target.value as TimeFormatMode)}
             className="px-2 py-1 rounded bg-[#090b0f] border border-zinc-800 text-[11px] text-zinc-200"
@@ -579,6 +582,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
         <div className="flex items-center justify-between gap-2 text-xs text-zinc-300">
           <span className="text-zinc-400">Date Format</span>
           <select
+            aria-label="Date Format"
             value={dateFormat}
             onChange={(e) => onDateFormatChange(e.target.value as DateFormatMode)}
             className="px-2 py-1 rounded bg-[#090b0f] border border-zinc-800 text-[11px] text-zinc-200"
@@ -702,6 +706,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                     </label>
                   )}
                   <select
+                    aria-label={`${title} metric`}
                     value={isAod ? aodSel : hSlot.metric}
                     disabled={!isAod && !hSlot.enabled}
                     onChange={(e) => handleHeaderMetricSelect(key, e.target.value)}
@@ -725,6 +730,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
+                      aria-label={`${title} value`}
                       value={hSlot.value}
                       maxLength={12}
                       onChange={(e) =>
@@ -802,6 +808,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                     </label>
                   )}
                   <select
+                    aria-label={`${title} metric`}
                     value={isAod ? aodSel : slot.metric}
                     disabled={!isAod && !slot.enabled}
                     onChange={(e) => handlePeripheralMetricSelect(key, e.target.value)}
@@ -825,6 +832,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
+                      aria-label={`${title} value`}
                       value={slot.value}
                       maxLength={7}
                       onChange={(e) =>
@@ -836,6 +844,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
                       <>
                         <input
                           type="range"
+                          aria-label={`${title} progress`}
                           min={0}
                           max={100}
                           value={Math.round(slot.progress * 100)}
