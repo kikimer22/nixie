@@ -12,6 +12,8 @@ import {
 } from './nixie/compositor';
 import {
   AOD_DEFAULT_BRIGHTNESS,
+  DEFAULT_CLOCK_SIZE,
+  DEFAULT_DIGIT_WIDTH,
   DateFormatMode,
   GARMIN_EXPECTED_BITMAPS,
   IDLE_DIM_OPTIONS,
@@ -92,6 +94,8 @@ export function App() {
   const [dateFormat, setDateFormat] = useState<DateFormatMode>('system');
   const [colonBlink, setColonBlink] = useState<boolean>(true);
   const [showDialBackdrop, setShowDialBackdrop] = useState<boolean>(true);
+  const [clockSize, setClockSize] = useState<number>(DEFAULT_CLOCK_SIZE);
+  const [digitWidth, setDigitWidth] = useState<number>(DEFAULT_DIGIT_WIDTH);
   const [aodShiftMode, setAodShiftMode] = useState<AodShiftMode>('none');
   const [showSafeGuides, setShowSafeGuides] = useState<boolean>(false);
   const [useGarminApproxGlow, setUseGarminApproxGlow] = useState<boolean>(false);
@@ -324,6 +328,8 @@ export function App() {
     setDateFormat('system');
     setColonBlink(true);
     setShowDialBackdrop(true);
+    setClockSize(DEFAULT_CLOCK_SIZE);
+    setDigitWidth(DEFAULT_DIGIT_WIDTH);
     setAodShiftMode('none');
     animateIdleDim(0, 120);
     const sysDate = formatDisplayDate(now, 'system', systemLocale, systemIs24Hour);
@@ -525,6 +531,8 @@ export function App() {
       lampHex,
       colonVisible,
       showDialBackdrop,
+      clockSize,
+      digitWidth,
       aodShiftMode: aodBurnInShift ? aodShiftMode : 'none',
       activeBrightness,
       aodBrightness,
@@ -542,6 +550,8 @@ export function App() {
       lampHex,
       colonVisible,
       showDialBackdrop,
+      clockSize,
+      digitWidth,
       aodBurnInShift,
       aodShiftMode,
       activeBrightness,
@@ -696,6 +706,10 @@ export function App() {
                 onColonBlinkChange={setColonBlink}
                 showDialBackdrop={showDialBackdrop}
                 onShowDialBackdropChange={setShowDialBackdrop}
+                clockSize={clockSize}
+                onClockSizeChange={setClockSize}
+                digitWidth={digitWidth}
+                onDigitWidthChange={setDigitWidth}
                 useGarminApproxGlow={useGarminApproxGlow}
                 onUseGarminApproxGlowChange={setUseGarminApproxGlow}
                 activeSlots={activeSlots}

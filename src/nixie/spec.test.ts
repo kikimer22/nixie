@@ -56,8 +56,9 @@ test('Amber 80% AOD color matches Garmin mixColor(0xFF5800, 0x000000, 0.20f) = #
   assert.equal(garminHex, 0xcc4600);
 });
 
-test('System date order matches Garmin language and 12h/24h conventions', () => {
+test('System date order matches Garmin language and 12h/24h conventions with weekday', () => {
   assert.equal(DATE_FORMAT_OPTIONS[0].id, 'system');
+  assert.equal(DATE_FORMAT_OPTIONS.length, 6);
   assert.equal(resolveSystemDateOrder('en-US', false), 'mon_day');
   assert.equal(resolveSystemDateOrder('en-GB', true), 'day_mon');
   assert.equal(resolveSystemDateOrder('uk-UA', true), 'day_mon');
@@ -67,11 +68,52 @@ test('System date order matches Garmin language and 12h/24h conventions', () => 
   const d = new Date(2026, 11, 19); // Sat Dec 19, 2026
   assert.equal(formatDisplayDate(d, 'day_mon', 'en-GB', true), '19 DEC');
   assert.equal(formatDisplayDate(d, 'mon_day', 'en-US', false), 'DEC 19');
-  assert.equal(formatDisplayDate(d, 'system', 'en-US', false), 'DEC 19');
-  assert.equal(formatDisplayDate(d, 'system', 'en-GB', true), '19 DEC');
+  assert.equal(formatDisplayDate(d, 'system', 'en-US', false), 'SAT DEC 19');
+  assert.equal(formatDisplayDate(d, 'system', 'en-GB', true), 'SAT 19 DEC');
+  assert.equal(formatDisplayDate(d, 'dow_day_mon', 'en-GB', true), 'SAT 19 DEC');
+  assert.equal(formatDisplayDate(d, 'dow_mon_day', 'en-US', false), 'SAT DEC 19');
   assert.equal(formatDisplayDate(d, 'dow_day', 'en-US', false), 'SAT 19');
   const dowDe = formatDisplayDate(new Date(2026, 11, 17), 'dow_day', 'de-DE', true);
   assert.ok(dowDe.split(' ')[0].length <= 3, `Expected <=3 char weekday, got ${dowDe}`);
+});
+
+test('Clock size and digit width presets fit cleanly without overlapping widgets or anode cage', async () => {
+  const { CLOCK_SIZE_OPTIONS, DATE_LINE_Y, DIGIT_WIDTH_OPTIONS } = await import('./spec');
+  assert.equal(CLOCK_SIZE_OPTIONS.length, 3);
+  assert.equal(DIGIT_WIDTH_OPTIONS.length, 3);
+  assert.equal(DATE_LINE_Y, 128);
+
+  const cx = 227;
+  const cy = 227;
+  const headerInkBot = DATE_LINE_Y + 13;
+  const botValInkTop = 351;
+  const arcTrackInner = 209.5;
+  const shellOpaqueW = 74;
+  const shellOpaqueTop = 7;
+  const shellOpaqueBot = 165;
+
+  for (const preset of CLOCK_SIZE_OPTIONS) {
+    assert.ok(preset.scaleX >= preset.scaleY, `size ${preset.id} should not stretch vertically`);
+    assert.ok(preset.scaleX / preset.scaleY <= 1.06, `size ${preset.id} aspect too wide`);
+    const gTop = cy + preset.shiftY + (shellOpaqueTop - 85) * preset.scaleY;
+    const gBot = cy + preset.shiftY + (shellOpaqueBot - 85) * preset.scaleY;
+    const tw = shellOpaqueW * preset.scaleX;
+    const gLeft = cx - preset.colonGap / 2 - tw - preset.pairGap - tw;
+    assert.ok(gTop > headerInkBot + 2, `size ${preset.id} gTop=${gTop} vs hdr=${headerInkBot}`);
+    assert.ok(gBot < botValInkTop - 18, `size ${preset.id} gBot=${gBot}`);
+    const cr = 20 * Math.min(preset.scaleX, preset.scaleY);
+    const maxDy = Math.max(Math.abs(gTop - cy), Math.abs(gBot - cy));
+    const halfW = cx - gLeft;
+    const cornerR = Math.hypot(halfW - cr, Math.max(0, maxDy - cr)) + cr;
+    assert.ok(cornerR < arcTrackInner, `size ${preset.id} cornerR=${cornerR}`);
+    const colonPad = (preset.colonGap - 11 * preset.scaleX) / 2;
+    assert.ok(colonPad >= 1.0, `size ${preset.id} colonPad=${colonPad}`);
+  }
+
+  for (const wPreset of DIGIT_WIDTH_OPTIONS) {
+    assert.ok(wPreset.widthScale <= 1.2, `width ${wPreset.id} over-widened`);
+    assert.ok(44 * wPreset.widthScale <= 58.6, `width ${wPreset.id} exceeds anode cage`);
+  }
 });
 
 test('Palette, native metrics, and power dimming steps match Garmin settings', () => {

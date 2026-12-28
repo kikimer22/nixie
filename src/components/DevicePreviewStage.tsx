@@ -2,7 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Moon, Sun, Move, Eye, Sparkles, SunDim } from 'lucide-react';
 import { NixieAssetBundle } from '../nixie/assets';
 import { WatchRenderOptions, renderGarminPreview } from '../nixie/compositor';
-import { AOD_ORBIT, AOD_STROKE_PX, TUBE_L } from '../nixie/spec';
+import {
+  AOD_ORBIT,
+  AOD_STROKE_PX,
+  CLOCK_SIZE_OPTIONS,
+  DEFAULT_CLOCK_SIZE,
+  DEFAULT_DIGIT_WIDTH,
+  DIGIT_WIDTH_OPTIONS,
+} from '../nixie/spec';
 
 interface DevicePreviewStageProps {
   bundle: NixieAssetBundle;
@@ -88,10 +95,18 @@ export const DevicePreviewStage: React.FC<DevicePreviewStageProps> = ({
             ? `Phase 4 (${formatOffset(AOD_ORBIT[3])})`
             : 'Center (0, 0)';
 
+  const sizeOpt =
+    CLOCK_SIZE_OPTIONS.find((o) => o.id === (options.clockSize ?? DEFAULT_CLOCK_SIZE)) ??
+    CLOCK_SIZE_OPTIONS[DEFAULT_CLOCK_SIZE];
+  const widthOpt =
+    DIGIT_WIDTH_OPTIONS.find((o) => o.id === (options.digitWidth ?? DEFAULT_DIGIT_WIDTH)) ??
+    DIGIT_WIDTH_OPTIONS[DEFAULT_DIGIT_WIDTH];
+  const scaleTag = `${sizeOpt.shortLabel} · W${widthOpt.shortLabel}`;
+
   const specCaption =
     powerMode === 'aod'
-      ? `fēnix 8 · Hollow Contour AOD (${AOD_STROKE_PX}px · ${TUBE_L.digit.join('×')}) · Wake aligns (0, 0) · ${aodBurnInShift ? shiftLabel : 'Shift Off'}`
-      : `fēnix 8 · 454×454 AMOLED · 35px Top Clearance · ${wakeAnim ? '280ms Ignition' : 'Instant Wake'}`;
+      ? `fēnix 8 · Hollow Contour AOD (${AOD_STROKE_PX}px · ${scaleTag}) · Wake aligns (0, 0) · ${aodBurnInShift ? shiftLabel : 'Shift Off'}`
+      : `fēnix 8 · 454×454 AMOLED · ${scaleTag} · ${wakeAnim ? '280ms Ignition' : 'Instant Wake'}`;
 
   return (
     <div className="flex flex-col justify-between h-full">

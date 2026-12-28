@@ -56,6 +56,13 @@ class NixieSettings {
         8  // 2: 8s Fade (Default)
     ];
 
+    private static const CLOCK_SCALE_X as Array<Float> = [1.0f, 1.15f, 1.20f];
+    private static const CLOCK_SCALE_Y as Array<Float> = [1.0f, 1.10f, 1.15f];
+    private static const CLOCK_SHIFT_Y as Array<Number> = [0, 6, 7];
+    private static const CLOCK_PAIR_GAPS as Array<Number> = [17, 6, 3];
+    private static const CLOCK_COLON_GAPS as Array<Number> = [32, 20, 16];
+    private static const DIGIT_WIDTH_SCALES as Array<Float> = [1.0f, 1.08f, 1.16f];
+
     public var lampColor as Number = 0;
     public var activeBrightness as Number = 2;
     public var aodBrightness as Number = 2;
@@ -64,6 +71,8 @@ class NixieSettings {
     public var idleDimMode as Number = 2;
     public var widgetAccent as Number = 0;
     public var showDialBackdrop as Boolean = true;
+    public var clockSize as Number = 1;
+    public var digitWidth as Number = 0;
     public var timeFormat as Number = 0;
     public var leadingZero as Boolean = true;
     public var colonBlink as Boolean = true;
@@ -124,13 +133,15 @@ class NixieSettings {
         idleDimMode = readNumber("idleDimMode", 2, 0, 2);
         widgetAccent = readNumber("widgetAccent", 0, 0, 1);
         showDialBackdrop = readBoolean("showDialBackdrop", true);
+        clockSize = readNumber("clockSize", 1, 0, 2);
+        digitWidth = readNumber("digitWidth", 0, 0, 2);
         timeFormat = readNumber("timeFormat", 0, 0, 2);
         leadingZero = readBoolean("leadingZero", true);
         colonBlink = readBoolean("colonBlink", true);
         wakeAnim = readBoolean("wakeAnim", true);
         headerLeft = readNumber("headerLeft", METRIC_DATE, 0, 9);
         headerRight = readNumber("headerRight", METRIC_TEMP, 0, 9);
-        dateFormat = readNumber("dateFormat", 0, 0, 3);
+        dateFormat = readNumber("dateFormat", 0, 0, 5);
         slot1 = readNumber("slot1", METRIC_STEPS, 0, 9);
         slot2 = readNumber("slot2", METRIC_BATTERY, 0, 9);
         slot3 = readNumber("slot3", METRIC_BODY_BATTERY, 0, 6);
@@ -155,6 +166,8 @@ class NixieSettings {
         setProp("idleDimMode", 2);
         setProp("widgetAccent", 0);
         setProp("showDialBackdrop", true);
+        setProp("clockSize", 1);
+        setProp("digitWidth", 0);
         setProp("timeFormat", 0);
         setProp("leadingZero", true);
         setProp("colonBlink", true);
@@ -172,13 +185,13 @@ class NixieSettings {
         setProp("aodSlot2", METRIC_MIRROR);
         setProp("aodSlot3", METRIC_MIRROR);
         setProp("aodSlot4", METRIC_MIRROR);
-        setProp("widgetDefaultsVersion", 5);
+        setProp("widgetDefaultsVersion", 6);
         load();
     }
 
     private function migrateDefaults() as Void {
-        var defaultsVersion = readNumber("widgetDefaultsVersion", 0, 0, 5);
-        if (defaultsVersion >= 5) {
+        var defaultsVersion = readNumber("widgetDefaultsVersion", 0, 0, 6);
+        if (defaultsVersion >= 6) {
             return;
         }
 
@@ -242,13 +255,23 @@ class NixieSettings {
             }
         }
 
-        setProp("widgetDefaultsVersion", 5);
+        if (defaultsVersion < 6) {
+            clockSize = 1;
+            digitWidth = 0;
+            setProp("clockSize", 1);
+            setProp("digitWidth", 0);
+        }
+
+        setProp("widgetDefaultsVersion", 6);
     }
 
     public function refreshDeviceSettings() as Boolean {
         var dev = System.getDeviceSettings();
-        is24Hour = dev.is24Hour;
-        isStatuteTemp = (dev.temperatureUnits == System.UNIT_STATUTE);
+        var next24Hour = dev.is24Hour;
+        var nextStatute = (dev.temperatureUnits == System.UNIT_STATUTE);
+        var fmtChanged = (next24Hour != is24Hour) || (nextStatute != isStatuteTemp);
+        is24Hour = next24Hour;
+        isStatuteTemp = nextStatute;
         var nextDateOrder = resolveSystemDateOrder(dev);
         var dateOrderChanged = (nextDateOrder != systemDateOrder);
         systemDateOrder = nextDateOrder;
@@ -259,7 +282,7 @@ class NixieSettings {
             recomputeColors();
             return true;
         }
-        return dateOrderChanged;
+        return dateOrderChanged || fmtChanged;
     }
 
     private function resolveSystemDateOrder(dev as System.DeviceSettings) as Number {
@@ -278,7 +301,34 @@ class NixieSettings {
     }
 
     public function getEffectiveDateFormat() as Number {
-        return (dateFormat == 0) ? systemDateOrder : dateFormat;
+        if (dateFormat != 0) {
+            return dateFormat;
+        }
+        return (systemDateOrder == 3) ? 5 : 4;
+    }
+
+    public function getClockScaleX() as Float {
+        return CLOCK_SCALE_X[clockSize];
+    }
+
+    public function getClockScaleY() as Float {
+        return CLOCK_SCALE_Y[clockSize];
+    }
+
+    public function getClockShiftY() as Number {
+        return CLOCK_SHIFT_Y[clockSize];
+    }
+
+    public function getClockPairGap() as Number {
+        return CLOCK_PAIR_GAPS[clockSize];
+    }
+
+    public function getClockColonGap() as Number {
+        return CLOCK_COLON_GAPS[clockSize];
+    }
+
+    public function getDigitWidthScale() as Float {
+        return DIGIT_WIDTH_SCALES[digitWidth];
     }
 
     public function getIdleDimSec() as Number {
@@ -325,6 +375,8 @@ class NixieSettings {
         if (key.equals("aodBrightness")) { return aodBrightness; }
         if (key.equals("idleDimMode")) { return idleDimMode; }
         if (key.equals("widgetAccent")) { return widgetAccent; }
+        if (key.equals("clockSize")) { return clockSize; }
+        if (key.equals("digitWidth")) { return digitWidth; }
         if (key.equals("timeFormat")) { return timeFormat; }
         if (key.equals("dateFormat")) { return dateFormat; }
         if (key.equals("headerLeft")) { return headerLeft; }

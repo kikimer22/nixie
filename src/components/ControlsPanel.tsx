@@ -10,7 +10,9 @@ import {
 import {
   ACTIVE_BRIGHTNESS_OPTIONS,
   AOD_BRIGHTNESS_OPTIONS,
+  CLOCK_SIZE_OPTIONS,
   DATE_FORMAT_OPTIONS,
+  DIGIT_WIDTH_OPTIONS,
   DateFormatMode,
   IDLE_DIM_OPTIONS,
   LAMP_PRESETS,
@@ -60,6 +62,10 @@ interface ControlsPanelProps {
   onColonBlinkChange: (val: boolean) => void;
   showDialBackdrop: boolean;
   onShowDialBackdropChange: (val: boolean) => void;
+  clockSize: number;
+  onClockSizeChange: (size: number) => void;
+  digitWidth: number;
+  onDigitWidthChange: (width: number) => void;
   useGarminApproxGlow: boolean;
   onUseGarminApproxGlowChange: (val: boolean) => void;
   activeSlots: WatchSlotSet;
@@ -119,6 +125,10 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onColonBlinkChange,
   showDialBackdrop,
   onShowDialBackdropChange,
+  clockSize,
+  onClockSizeChange,
+  digitWidth,
+  onDigitWidthChange,
   useGarminApproxGlow,
   onUseGarminApproxGlowChange,
   activeSlots,
@@ -435,6 +445,56 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
             </button>
           </div>
         )}
+
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            <span>Clock Size (Active &amp; AOD)</span>
+            <span className="font-mono-nixie text-zinc-300">
+              {CLOCK_SIZE_OPTIONS.find((o) => o.id === clockSize)?.label ?? '115×110% Large'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CLOCK_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onClockSizeChange(opt.id)}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer whitespace-nowrap ${
+                  clockSize === opt.id
+                    ? 'bg-zinc-900 border-zinc-500 text-zinc-100'
+                    : 'bg-[#090b0f] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                {opt.shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] text-zinc-400">
+            <span>Digit Width</span>
+            <span className="font-mono-nixie text-zinc-300">
+              {DIGIT_WIDTH_OPTIONS.find((o) => o.id === digitWidth)?.label ?? '100% Classic'}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {DIGIT_WIDTH_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onDigitWidthChange(opt.id)}
+                className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border transition cursor-pointer whitespace-nowrap ${
+                  digitWidth === opt.id
+                    ? 'bg-zinc-900 border-zinc-500 text-zinc-100'
+                    : 'bg-[#090b0f] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                {opt.shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-[11px] text-zinc-400">

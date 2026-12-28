@@ -54,11 +54,25 @@ module NixieMenuLabels {
         Rez.Strings.Time24h
     ];
 
+    const CLOCK_SIZE_IDS as Array<ResourceId> = [
+        Rez.Strings.ClockSizeStandard,
+        Rez.Strings.ClockSizeLarge,
+        Rez.Strings.ClockSizeMax
+    ];
+
+    const DIGIT_WIDTH_IDS as Array<ResourceId> = [
+        Rez.Strings.DigitWidth100,
+        Rez.Strings.DigitWidth115,
+        Rez.Strings.DigitWidth130
+    ];
+
     const DATE_FORMAT_IDS as Array<ResourceId> = [
         Rez.Strings.DateSystem,
         Rez.Strings.DateDowDay,
         Rez.Strings.DateDayMon,
-        Rez.Strings.DateMonDay
+        Rez.Strings.DateMonDay,
+        Rez.Strings.DateDowDayMon,
+        Rez.Strings.DateDowMonDay
     ];
 
     const METRIC_VALUES as Array<Number> = [
@@ -398,6 +412,18 @@ class NixieStyleMenu extends WatchUi.Menu2 {
             null
         ));
         addItem(new WatchUi.MenuItem(
+            Rez.Strings.SetClockSize,
+            NixieMenuLabels.labelFor(NixieMenuLabels.CLOCK_SIZE_IDS, settings.clockSize),
+            "clockSize",
+            null
+        ));
+        addItem(new WatchUi.MenuItem(
+            Rez.Strings.SetDigitWidth,
+            NixieMenuLabels.labelFor(NixieMenuLabels.DIGIT_WIDTH_IDS, settings.digitWidth),
+            "digitWidth",
+            null
+        ));
+        addItem(new WatchUi.MenuItem(
             Rez.Strings.SetTimeFormat,
             NixieMenuLabels.labelFor(NixieMenuLabels.TIME_FORMAT_IDS, settings.timeFormat),
             "timeFormat",
@@ -593,6 +619,8 @@ class NixieSettingsDelegate extends WatchUi.Menu2InputDelegate {
         if (key.equals("idleDimMode")) { return NixieMenuLabels.IDLE_DIM_IDS; }
         if (key.equals("aodBrightness")) { return NixieMenuLabels.AOD_BRIGHT_IDS; }
         if (key.equals("widgetAccent")) { return NixieMenuLabels.ACCENT_IDS; }
+        if (key.equals("clockSize")) { return NixieMenuLabels.CLOCK_SIZE_IDS; }
+        if (key.equals("digitWidth")) { return NixieMenuLabels.DIGIT_WIDTH_IDS; }
         if (key.equals("timeFormat")) { return NixieMenuLabels.TIME_FORMAT_IDS; }
         if (key.equals("dateFormat")) { return NixieMenuLabels.DATE_FORMAT_IDS; }
         if (key.equals("slot3") || key.equals("slot4")) {

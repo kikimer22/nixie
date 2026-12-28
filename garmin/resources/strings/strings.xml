@@ -14,6 +14,8 @@
     <string id="SetIdleDim">Idle Auto-Dim</string>
     <string id="SetWakeAnim">Smooth Transitions</string>
     <string id="SetDialBackdrop">Dial Background</string>
+    <string id="SetClockSize">Clock Size</string>
+    <string id="SetDigitWidth">Digit Width</string>
     <string id="SetTimeFormat">Time Format</string>
     <string id="SetColonBlink">Seconds Colon (1 Hz)</string>
     <string id="SetLeadingZero">Leading Zero (09:05)</string>
@@ -76,10 +78,20 @@
     <string id="Time12h">12-Hour</string>
     <string id="Time24h">24-Hour</string>
 
-    <string id="DateSystem">System</string>
+    <string id="ClockSizeStandard">100% Standard</string>
+    <string id="ClockSizeLarge">115x110% Large</string>
+    <string id="ClockSizeMax">120x115% Max</string>
+
+    <string id="DigitWidth100">100% Classic</string>
+    <string id="DigitWidth115">108% Subtle</string>
+    <string id="DigitWidth130">116% Wide</string>
+
+    <string id="DateSystem">System (Weekday)</string>
     <string id="DateDowDay">THU 19</string>
     <string id="DateDayMon">19 DEC</string>
     <string id="DateMonDay">DEC 19</string>
+    <string id="DateDowDayMon">THU 19 DEC</string>
+    <string id="DateDowMonDay">THU DEC 19</string>
 
     <string id="MetricMirrorActive">Same as Active</string>
     <string id="MetricOff">Off</string>

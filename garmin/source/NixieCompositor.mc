@@ -10,9 +10,20 @@ class NixieCompositor {
     public static const BLOCK_W as Number = 376;
     public static const BLOCK_H as Number = 170;
 
-    private static const LOCAL_TUBE_XS as Array<Number> = [0, 91, 197, 288];
-    private static const LOCAL_COLON_X as Number = 179;
-    private static const WIN_X as Number = 8;
+    private static const BUF_X as Number = 19;
+    private static const BUF_Y as Number = 130;
+    private static const BUF_W as Number = 416;
+    private static const BUF_H as Number = 206;
+
+    private static const CANVAS_CENTER as Float = 227.0f;
+    private static const BLOCK_HALF_H as Float = 85.0f;
+    private static const SHELL_OPAQUE_W as Float = 74.0f;
+    private static const SHELL_CENTER_X as Float = 43.5f;
+    private static const DIGIT_CENTER_LOCAL_X as Float = 44.0f;
+    private static const DIGIT_HALF_W as Float = 36.0f;
+    private static const DIGIT_HALF_H as Float = 65.0f;
+    private static const COLON_CENTER_X as Float = 8.0f;
+    private static const COLON_DOT_CENTER_X as Float = 8.5f;
     private static const WIN_Y as Number = 20;
 
     private static const AOD_COLON_CX as Number = 227;
@@ -71,14 +82,45 @@ class NixieCompositor {
     private var _tmpGlows as Array<BitmapReference?>;
     private var _tmpDigits as Array<BitmapReference?>;
     private var _digits as Array<Number>;
+    private var _tubeCenters as Array<Float>;
     private var _fadeTintOpts as { :tintColor as Graphics.ColorType };
-    private var _dialCropOpts as {
-        :bitmapX as Number,
-        :bitmapY as Number,
-        :bitmapWidth as Number,
-        :bitmapHeight as Number
+    private var _shellXform as Graphics.AffineTransform;
+    private var _digitXform as Graphics.AffineTransform;
+    private var _aodXform as Graphics.AffineTransform;
+    private var _shellXformOpts as {
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
     };
-    private var _opaqueBlackArgb as Number = 0;
+    private var _digitWireOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
+    private var _digitGlowOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
+    private var _digitCoreOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
+    private var _colonGlowXformOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
+    private var _colonCoreXformOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
+    private var _aodXformOpts as {
+        :tintColor as Graphics.ColorType,
+        :transform as Graphics.AffineTransform,
+        :filterMode as Graphics.FilterMode
+    };
     private var _lastStateMask as Number = -1;
     private var _dirty as Boolean = true;
 
@@ -87,14 +129,45 @@ class NixieCompositor {
         _tmpGlows = new Array<BitmapReference?>[10];
         _tmpDigits = new Array<BitmapReference?>[10];
         _digits = [0, 0, 0, 0];
+        _tubeCenters = [0.0f, 0.0f, 0.0f, 0.0f];
         _fadeTintOpts = { :tintColor => 0xFF5800 };
-        _dialCropOpts = {
-            :bitmapX => BLOCK_X,
-            :bitmapY => BLOCK_Y,
-            :bitmapWidth => BLOCK_W,
-            :bitmapHeight => BLOCK_H
+        _shellXform = new Graphics.AffineTransform();
+        _digitXform = new Graphics.AffineTransform();
+        _aodXform = new Graphics.AffineTransform();
+        _shellXformOpts = {
+            :transform => _shellXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
         };
-        _opaqueBlackArgb = Graphics.createColor(255, 0, 0, 0);
+        _digitWireOpts = {
+            :tintColor => 0x7A543E,
+            :transform => _digitXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
+        _digitGlowOpts = {
+            :tintColor => 0xFF5800,
+            :transform => _digitXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
+        _digitCoreOpts = {
+            :tintColor => 0xFFB281,
+            :transform => _digitXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
+        _colonGlowXformOpts = {
+            :tintColor => 0xFF5800,
+            :transform => _shellXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
+        _colonCoreXformOpts = {
+            :tintColor => 0xFFB281,
+            :transform => _shellXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
+        _aodXformOpts = {
+            :tintColor => 0xCC4600,
+            :transform => _aodXform,
+            :filterMode => Graphics.FILTER_MODE_BILINEAR
+        };
     }
 
     public function markDirty() as Void {
@@ -139,13 +212,15 @@ class NixieCompositor {
 
     public function drawActiveTime(dc as Dc, t as System.ClockTime, settings as NixieSettings, ox as Number, oy as Number) as Void {
         computeDigits(t, settings);
-        // Bits: [0]=colonBlink, [1]=backdrop, [2..6]=lampColor(0..17), [7..10]=d3, [11..14]=d2, [15..18]=d1, [19..22]=d0+1
+        // Bits: [0]=colonBlink, [1]=backdrop, [2..3]=clockSize, [4..5]=digitWidth, [6..10]=lampColor, [11..14]=d3, [15..18]=d2, [19..22]=d1, [23..26]=d0+1
         var stateMask =
-            ((_digits[0] + 1) << 19) |
-            (_digits[1] << 15) |
-            (_digits[2] << 11) |
-            (_digits[3] << 7) |
-            (settings.lampColor << 2) |
+            ((_digits[0] + 1) << 23) |
+            (_digits[1] << 19) |
+            (_digits[2] << 15) |
+            (_digits[3] << 11) |
+            (settings.lampColor << 6) |
+            (settings.digitWidth << 4) |
+            (settings.clockSize << 2) |
             (settings.showDialBackdrop ? 2 : 0) |
             (settings.colonBlink ? 1 : 0);
 
@@ -157,8 +232,8 @@ class NixieCompositor {
         try {
             if (_bufRef == null) {
                 _bufRef = Graphics.createBufferedBitmap({
-                    :width => BLOCK_W,
-                    :height => BLOCK_H,
+                    :width => BUF_W,
+                    :height => BUF_H,
                     :alphaBlending => Graphics.ALPHA_BLENDING_FULL
                 });
                 _dirty = true;
@@ -170,33 +245,42 @@ class NixieCompositor {
                     _dirty = true;
                 }
                 if (_dirty) {
-                    composeTubesAt(bmp.getDc(), 0, 0, settings);
+                    composeTubesAt(bmp.getDc(), BUF_W * 0.5f, (CANVAS_CENTER - BUF_Y), settings, true);
                     _dirty = false;
                 }
-                dc.drawBitmap(BLOCK_X + ox, BLOCK_Y + oy, bmp);
+                dc.drawBitmap(BUF_X + ox, BUF_Y + oy, bmp);
             } else {
                 _bufRef = null;
-                composeTubesAt(dc, BLOCK_X + ox, BLOCK_Y + oy, settings);
+                composeTubesAt(dc, CANVAS_CENTER + ox, CANVAS_CENTER + oy, settings, false);
             }
         } catch (e instanceof Lang.Exception) {
             _bufRef = null;
-            composeTubesAt(dc, BLOCK_X + ox, BLOCK_Y + oy, settings);
+            composeTubesAt(dc, CANVAS_CENTER + ox, CANVAS_CENTER + oy, settings, false);
         }
 
-        if (settings.colonBlink) {
-            if ((t.sec % 2) == 0) {
-                if (_glowColonRef == null) {
-                    _glowColonRef = WatchUi.loadResource(Rez.Drawables.glow_colon_l) as BitmapReference;
-                }
-                if (_colonRef == null) {
-                    _colonRef = WatchUi.loadResource(Rez.Drawables.colon_l) as BitmapReference;
-                }
-                var cx = BLOCK_X + LOCAL_COLON_X + ox;
-                var cy = BLOCK_Y + WIN_Y + oy;
-                dc.drawBitmap2(cx, cy, _glowColonRef as BitmapReference, settings.lampTintOpts);
-                dc.drawBitmap2(cx, cy, _colonRef as BitmapReference, settings.digitTintOpts);
+        if (settings.colonBlink && (t.sec % 2) == 0) {
+            if (_glowColonRef == null) {
+                _glowColonRef = WatchUi.loadResource(Rez.Drawables.glow_colon_l) as BitmapReference;
             }
-        } else {
+            if (_colonRef == null) {
+                _colonRef = WatchUi.loadResource(Rez.Drawables.colon_l) as BitmapReference;
+            }
+            var sx = settings.getClockScaleX();
+            var sy = settings.getClockScaleY();
+            var shiftY = settings.getClockShiftY();
+            var dotX = (CANVAS_CENTER - (COLON_DOT_CENTER_X * sx) + 0.5f).toNumber() + ox;
+            var dotY = (CANVAS_CENTER + shiftY + ((WIN_Y - BLOCK_HALF_H) * sy) + 0.5f).toNumber() + oy;
+            if (settings.clockSize > 0) {
+                _shellXform.setMatrix([sx, 0.0f, 0.0f, 0.0f, sy, 0.0f]);
+                _colonGlowXformOpts[:tintColor] = settings.lampColorHex;
+                _colonCoreXformOpts[:tintColor] = settings.digitTintHex;
+                dc.drawBitmap2(dotX, dotY, _glowColonRef as BitmapReference, _colonGlowXformOpts);
+                dc.drawBitmap2(dotX, dotY, _colonRef as BitmapReference, _colonCoreXformOpts);
+            } else {
+                dc.drawBitmap2(dotX, dotY, _glowColonRef as BitmapReference, settings.lampTintOpts);
+                dc.drawBitmap2(dotX, dotY, _colonRef as BitmapReference, settings.digitTintOpts);
+            }
+        } else if (!settings.colonBlink) {
             _glowColonRef = null;
             _colonRef = null;
         }
@@ -223,7 +307,19 @@ class NixieCompositor {
             opaqueArgb = NixieSettings.makeAlphaColor(colorHex, 255);
         }
 
-        var digitY = BLOCK_Y + WIN_Y + dy;
+        var sx = settings.getClockScaleX();
+        var sy = settings.getClockScaleY();
+        var shiftY = settings.getClockShiftY();
+        var dw = settings.getDigitWidthScale();
+        var isTransformed = (settings.clockSize > 0) || (settings.digitWidth > 0);
+        computeTubeCenters(CANVAS_CENTER + dx, settings);
+
+        var totalSx = sx * dw;
+        var digitTopY = (CANVAS_CENTER + shiftY + ((WIN_Y - BLOCK_HALF_H) * sy) + 0.5f).toNumber() + dy;
+        if (isTransformed) {
+            _aodXform.setMatrix([totalSx, 0.0f, 0.0f, 0.0f, sy, 0.0f]);
+            _aodXformOpts[:tintColor] = colorHex;
+        }
 
         for (var i = 0; i < 4; i++) {
             var d = _digits[i];
@@ -233,28 +329,40 @@ class NixieCompositor {
                     aodRef = WatchUi.loadResource(AOD_DIGIT_IDS[d]) as BitmapReference;
                     _aodDigitRefs[d] = aodRef;
                 }
-                var x = BLOCK_X + LOCAL_TUBE_XS[i] + WIN_X + dx;
-                dc.drawBitmap2(x, digitY, aodRef, tint);
+                var drawX = (_tubeCenters[i] + ((DIGIT_CENTER_LOCAL_X - SHELL_CENTER_X) * sx) - (DIGIT_HALF_W * totalSx) + 0.5f).toNumber();
+                if (isTransformed) {
+                    dc.drawBitmap2(drawX, digitTopY, aodRef, _aodXformOpts);
+                } else {
+                    dc.drawBitmap2(drawX, digitTopY, aodRef, tint);
+                }
             }
         }
+
+        var colonY1 = (settings.clockSize > 0)
+            ? ((CANVAS_CENTER + shiftY + ((AOD_COLON_Y1 - CANVAS_CENTER) * sy) + 0.5f).toNumber() + dy)
+            : (AOD_COLON_Y1 + dy);
+        var colonY2 = (settings.clockSize > 0)
+            ? ((CANVAS_CENTER + shiftY + ((AOD_COLON_Y2 - CANVAS_CENTER) * sy) + 0.5f).toNumber() + dy)
+            : (AOD_COLON_Y2 + dy);
+        var colonR = (settings.clockSize == 2) ? 4 : AOD_COLON_R;
 
         dc.setPenWidth(1);
         dc.setStroke(opaqueArgb);
         dc.setColor(colorHex, Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(AOD_COLON_CX + dx, AOD_COLON_Y1 + dy, AOD_COLON_R);
-        dc.drawCircle(AOD_COLON_CX + dx, AOD_COLON_Y2 + dy, AOD_COLON_R);
+        dc.drawCircle(AOD_COLON_CX + dx, colonY1, colonR);
+        dc.drawCircle(AOD_COLON_CX + dx, colonY2, colonR);
     }
 
-    private function composeTubesAt(targetDc as Dc, ox as Number, oy as Number, settings as NixieSettings) as Void {
-        if (settings.showDialBackdrop) {
-            if (_dialBgRef == null) {
-                _dialBgRef = WatchUi.loadResource(Rez.Drawables.dial_bg_l) as BitmapReference;
-            }
-            targetDc.drawBitmap2(ox, oy, _dialBgRef as BitmapReference, _dialCropOpts);
-        } else {
-            targetDc.setFill(_opaqueBlackArgb);
-            targetDc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-            targetDc.fillRectangle(ox, oy, BLOCK_W, BLOCK_H);
+    private function composeTubesAt(
+        targetDc as Dc,
+        centerX as Float,
+        centerY as Float,
+        settings as NixieSettings,
+        isOffscreen as Boolean
+    ) as Void {
+        if (isOffscreen) {
+            targetDc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+            targetDc.clear();
         }
 
         if (_shellBackRef == null) {
@@ -275,15 +383,47 @@ class NixieCompositor {
         var wireStack = _wireStackRef as BitmapReference;
         var colonShell = _colonShellRef as BitmapReference;
 
+        var sx = settings.getClockScaleX();
+        var sy = settings.getClockScaleY();
+        var shiftY = settings.getClockShiftY();
+        var dw = settings.getDigitWidthScale();
+        var scaleShells = settings.clockSize > 0;
+        var transformDigits = scaleShells || (settings.digitWidth > 0);
+        var totalSx = sx * dw;
+        var effCenterY = centerY + shiftY;
+        var tubeTopY = (effCenterY - (BLOCK_HALF_H * sy) + 0.5f).toNumber();
+        var digitTopY = (effCenterY + ((WIN_Y - BLOCK_HALF_H) * sy) + 0.5f).toNumber();
+
+        computeTubeCenters(centerX, settings);
+
         var wireOpts = settings.wireTintOpts;
         var glowOpts = settings.lampTintOpts;
         var digitOpts = settings.digitTintOpts;
+        if (scaleShells) {
+            _shellXform.setMatrix([sx, 0.0f, 0.0f, 0.0f, sy, 0.0f]);
+        }
+        if (transformDigits) {
+            _digitXform.setMatrix([totalSx, 0.0f, 0.0f, 0.0f, sy, 0.0f]);
+            _digitWireOpts[:tintColor] = settings.wireTintHex;
+            _digitGlowOpts[:tintColor] = settings.lampColorHex;
+            _digitCoreOpts[:tintColor] = settings.digitTintHex;
+        }
 
         for (var i = 0; i < 4; i++) {
-            var tx = ox + LOCAL_TUBE_XS[i];
+            var cX = _tubeCenters[i];
+            var tx = (cX - (SHELL_CENTER_X * sx) + 0.5f).toNumber();
+            var dxPos = (cX + ((DIGIT_CENTER_LOCAL_X - SHELL_CENTER_X) * sx) - (DIGIT_HALF_W * totalSx) + 0.5f).toNumber();
             var d = _digits[i];
-            targetDc.drawBitmap(tx, oy, shellBack);
-            targetDc.drawBitmap2(tx + WIN_X, oy + WIN_Y, wireStack, wireOpts);
+            if (scaleShells) {
+                targetDc.drawBitmap2(tx, tubeTopY, shellBack, _shellXformOpts);
+            } else {
+                targetDc.drawBitmap(tx, tubeTopY, shellBack);
+            }
+            if (transformDigits) {
+                targetDc.drawBitmap2(dxPos, digitTopY, wireStack, _digitWireOpts);
+            } else {
+                targetDc.drawBitmap2(dxPos, digitTopY, wireStack, wireOpts);
+            }
             if (d >= 0) {
                 var glowRef = _tmpGlows[d];
                 if (glowRef == null) {
@@ -295,10 +435,19 @@ class NixieCompositor {
                     digitRef = WatchUi.loadResource(DIGIT_IDS[d]) as BitmapReference;
                     _tmpDigits[d] = digitRef;
                 }
-                targetDc.drawBitmap2(tx + WIN_X, oy + WIN_Y, glowRef, glowOpts);
-                targetDc.drawBitmap2(tx + WIN_X, oy + WIN_Y, digitRef, digitOpts);
+                if (transformDigits) {
+                    targetDc.drawBitmap2(dxPos, digitTopY, glowRef, _digitGlowOpts);
+                    targetDc.drawBitmap2(dxPos, digitTopY, digitRef, _digitCoreOpts);
+                } else {
+                    targetDc.drawBitmap2(dxPos, digitTopY, glowRef, glowOpts);
+                    targetDc.drawBitmap2(dxPos, digitTopY, digitRef, digitOpts);
+                }
             }
-            targetDc.drawBitmap(tx, oy, shellFront);
+            if (scaleShells) {
+                targetDc.drawBitmap2(tx, tubeTopY, shellFront, _shellXformOpts);
+            } else {
+                targetDc.drawBitmap(tx, tubeTopY, shellFront);
+            }
         }
 
         for (var k = 0; k < 10; k++) {
@@ -306,8 +455,12 @@ class NixieCompositor {
             _tmpDigits[k] = null;
         }
 
-        var cx = ox + LOCAL_COLON_X;
-        targetDc.drawBitmap(cx, oy, colonShell);
+        var colonShellX = (centerX - (COLON_CENTER_X * sx) + 0.5f).toNumber();
+        if (scaleShells) {
+            targetDc.drawBitmap2(colonShellX, tubeTopY, colonShell, _shellXformOpts);
+        } else {
+            targetDc.drawBitmap(colonShellX, tubeTopY, colonShell);
+        }
 
         if (!settings.colonBlink) {
             if (_glowColonRef == null) {
@@ -316,9 +469,29 @@ class NixieCompositor {
             if (_colonRef == null) {
                 _colonRef = WatchUi.loadResource(Rez.Drawables.colon_l) as BitmapReference;
             }
-            targetDc.drawBitmap2(cx, oy + WIN_Y, _glowColonRef as BitmapReference, glowOpts);
-            targetDc.drawBitmap2(cx, oy + WIN_Y, _colonRef as BitmapReference, digitOpts);
+            var colonDotX = (centerX - (COLON_DOT_CENTER_X * sx) + 0.5f).toNumber();
+            if (scaleShells) {
+                _colonGlowXformOpts[:tintColor] = settings.lampColorHex;
+                _colonCoreXformOpts[:tintColor] = settings.digitTintHex;
+                targetDc.drawBitmap2(colonDotX, digitTopY, _glowColonRef as BitmapReference, _colonGlowXformOpts);
+                targetDc.drawBitmap2(colonDotX, digitTopY, _colonRef as BitmapReference, _colonCoreXformOpts);
+            } else {
+                targetDc.drawBitmap2(colonDotX, digitTopY, _glowColonRef as BitmapReference, glowOpts);
+                targetDc.drawBitmap2(colonDotX, digitTopY, _colonRef as BitmapReference, digitOpts);
+            }
         }
+    }
+
+    private function computeTubeCenters(centerX as Float, settings as NixieSettings) as Void {
+        var tw = SHELL_OPAQUE_W * settings.getClockScaleX();
+        var halfColon = settings.getClockColonGap() * 0.5f;
+        var pairGap = settings.getClockPairGap().toFloat();
+        var t1 = centerX - halfColon - (tw * 0.5f);
+        _tubeCenters[0] = t1 - pairGap - tw;
+        _tubeCenters[1] = t1;
+        var t2 = centerX + halfColon + (tw * 0.5f);
+        _tubeCenters[2] = t2;
+        _tubeCenters[3] = t2 + pairGap + tw;
     }
 
     private function computeDigits(t as System.ClockTime, settings as NixieSettings) as Void {

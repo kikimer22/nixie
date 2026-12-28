@@ -68,6 +68,7 @@ class NixieView extends WatchUi.WatchFace {
         }
         syncDisplayPowerState();
         _settings.refreshDeviceSettings();
+        _data.invalidateCaches();
         _data.setSleeping(_isSleeping, _settings);
         _data.refreshOnWake(_settings);
         _wakeStep = WAKE_STEPS;
@@ -76,6 +77,7 @@ class NixieView extends WatchUi.WatchFace {
         _dimStep = 0;
         _isDimming = false;
         _compositor.markDirty();
+        WatchUi.requestUpdate();
     }
 
     public function onHide() as Void {
@@ -83,6 +85,9 @@ class NixieView extends WatchUi.WatchFace {
         _wakeStep = WAKE_STEPS;
         _dimStep = 0;
         _isDimming = false;
+        _activeElapsedSec = 0;
+        _lastActiveClockSec = -1;
+        _compositor.markDirty();
         _data.setSleeping(true, _settings);
     }
 
@@ -95,7 +100,9 @@ class NixieView extends WatchUi.WatchFace {
         var nowClock = System.getClockTime();
         _sleepStartMin = (nowClock.hour * 60) + nowClock.min;
         _settings.refreshDeviceSettings();
+        _data.invalidateCaches();
         _data.setSleeping(true, _settings);
+        _compositor.markDirty();
         WatchUi.requestUpdate();
     }
 
@@ -107,8 +114,10 @@ class NixieView extends WatchUi.WatchFace {
         _dimStep = 0;
         _isDimming = false;
         _settings.refreshDeviceSettings();
+        _data.invalidateCaches();
         _data.setSleeping(false, _settings);
         _data.refreshOnWake(_settings);
+        _compositor.markDirty();
 
         if (_settings.wakeAnim && startAnimTimer(false, WAKE_FRAME_MS)) {
             _wakeStep = 0;
@@ -184,6 +193,11 @@ class NixieView extends WatchUi.WatchFace {
             _header.draw(dc, font, _settings, _data, true, _originX + dx, _originY + dy, 1.0f);
             _widgets.draw(dc, font, _settings, _data, true, _originX + dx, _originY + dy, 1.0f);
             return;
+        }
+
+        if (_settings.refreshDeviceSettings()) {
+            _data.invalidateCaches();
+            _compositor.markDirty();
         }
 
         // Track active seconds cleanly for smooth idle backlight dimming
@@ -290,7 +304,9 @@ class NixieView extends WatchUi.WatchFace {
             _isSleeping = true;
             var nowClock = System.getClockTime();
             _sleepStartMin = (nowClock.hour * 60) + nowClock.min;
+            _data.invalidateCaches();
             _data.setSleeping(true, _settings);
+            _compositor.markDirty();
         } else if (mode == System.DISPLAY_MODE_HIGH_POWER && _isSleeping) {
             stopAnimTimer();
             _isSleeping = false;
@@ -300,8 +316,10 @@ class NixieView extends WatchUi.WatchFace {
             _dimStep = 0;
             _wakeStep = WAKE_STEPS;
             _settings.refreshDeviceSettings();
+            _data.invalidateCaches();
             _data.setSleeping(false, _settings);
             _data.refreshOnWake(_settings);
+            _compositor.markDirty();
         }
         return false;
     }

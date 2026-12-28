@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 class HeaderRenderer {
-    public static const LINE_Y as Number = 123;
+    public static const LINE_Y as Number = 128;
     public static const LEFT_X as Number = 146;
     public static const RIGHT_X as Number = 308;
     public static const CENTER_X as Number = 227;

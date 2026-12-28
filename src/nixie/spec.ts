@@ -75,6 +75,39 @@ export const IDLE_DIM_OPTIONS = [
   { id: 2, label: '8s Fade', seconds: 8 },
 ] as const;
 
+export interface ClockSizePreset {
+  readonly id: number;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  readonly shiftY: number;
+  readonly pairGap: number;
+  readonly colonGap: number;
+}
+
+export const CLOCK_SIZE_OPTIONS: ReadonlyArray<ClockSizePreset> = [
+  { id: 0, label: '100% Standard', shortLabel: '100%', scaleX: 1.0, scaleY: 1.0, shiftY: 0, pairGap: 17, colonGap: 32 },
+  { id: 1, label: '115×110% Large', shortLabel: '115×110', scaleX: 1.15, scaleY: 1.1, shiftY: 6, pairGap: 6, colonGap: 20 },
+  { id: 2, label: '120×115% Max', shortLabel: 'Max', scaleX: 1.2, scaleY: 1.15, shiftY: 7, pairGap: 3, colonGap: 16 },
+] as const;
+
+export interface DigitWidthPreset {
+  readonly id: number;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly widthScale: number;
+}
+
+export const DIGIT_WIDTH_OPTIONS: ReadonlyArray<DigitWidthPreset> = [
+  { id: 0, label: '100% Classic', shortLabel: '100%', widthScale: 1.0 },
+  { id: 1, label: '108% Subtle', shortLabel: '108%', widthScale: 1.08 },
+  { id: 2, label: '116% Wide', shortLabel: '116%', widthScale: 1.16 },
+] as const;
+
+export const DEFAULT_CLOCK_SIZE = 1;
+export const DEFAULT_DIGIT_WIDTH = 0;
+
 export type TimeFormatMode = 'system' | '12h' | '24h';
 
 export const TIME_FORMAT_OPTIONS: ReadonlyArray<{ id: TimeFormatMode; label: string }> = [
@@ -83,13 +116,21 @@ export const TIME_FORMAT_OPTIONS: ReadonlyArray<{ id: TimeFormatMode; label: str
   { id: '24h', label: '24-Hour' },
 ] as const;
 
-export type DateFormatMode = 'system' | 'dow_day' | 'day_mon' | 'mon_day';
+export type DateFormatMode =
+  | 'system'
+  | 'dow_day'
+  | 'day_mon'
+  | 'mon_day'
+  | 'dow_day_mon'
+  | 'dow_mon_day';
 
 export const DATE_FORMAT_OPTIONS: ReadonlyArray<{ id: DateFormatMode; label: string }> = [
-  { id: 'system', label: 'System' },
+  { id: 'system', label: 'System (Weekday)' },
   { id: 'dow_day', label: 'THU 19' },
   { id: 'day_mon', label: '19 DEC' },
   { id: 'mon_day', label: 'DEC 19' },
+  { id: 'dow_day_mon', label: 'THU 19 DEC' },
+  { id: 'dow_mon_day', label: 'THU DEC 19' },
 ] as const;
 
 export function resolveSystemDateOrder(locale: string, is24Hour: boolean): 'day_mon' | 'mon_day' {
@@ -109,22 +150,25 @@ export function formatDisplayDate(
   locale = 'en-GB',
   is24Hour = true
 ): string {
-  const effective = mode === 'system' ? resolveSystemDateOrder(locale, is24Hour) : mode;
+  const order = resolveSystemDateOrder(locale, is24Hour);
+  const effective: Exclude<DateFormatMode, 'system'> =
+    mode === 'system' ? (order === 'mon_day' ? 'dow_mon_day' : 'dow_day_mon') : mode;
   const day = String(date.getDate());
-  if (effective === 'dow_day') {
-    const dow = new Intl.DateTimeFormat(locale, { weekday: 'short' })
+  const formatShort = (part: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, part)
       .format(date)
       .replace(/\.$/, '')
       .slice(0, 3)
       .toUpperCase();
-    return `${dow} ${day}`;
+
+  if (effective === 'dow_day') {
+    return `${formatShort({ weekday: 'short' })} ${day}`;
   }
-  const mon = new Intl.DateTimeFormat(locale, { month: 'short' })
-    .format(date)
-    .replace(/\.$/, '')
-    .slice(0, 3)
-    .toUpperCase();
-  return effective === 'day_mon' ? `${day} ${mon}` : `${mon} ${day}`;
+  const mon = formatShort({ month: 'short' });
+  if (effective === 'day_mon') return `${day} ${mon}`;
+  if (effective === 'mon_day') return `${mon} ${day}`;
+  const dow = formatShort({ weekday: 'short' });
+  return effective === 'dow_day_mon' ? `${dow} ${day} ${mon}` : `${dow} ${mon} ${day}`;
 }
 
 // Single canonical Garmin tier: L (88x170 recessed window) shared 1:1 by Active, Wire Stack & AOD
@@ -167,7 +211,7 @@ export const AOD_ORBIT: readonly [number, number][] = [
 export const AOD_ARC_RADIUS = 212;
 export const AOD_MAX_RATIO = 0.06;
 
-export const DATE_LINE_Y = 123;
+export const DATE_LINE_Y = 128;
 export const HEADER_DATE_LEFT_X = 146;
 export const HEADER_WEATHER_RIGHT_X = 308;
 
@@ -235,7 +279,7 @@ export interface WidgetMetricOption {
 
 export const WIDGET_METRICS: WidgetMetricOption[] = [
   { id: 'steps', widgetNumber: 1, label: 'Steps', defaultValue: '6420', defaultProgress: 0.72, arcCompatible: true },
-  { id: 'date', widgetNumber: 2, label: 'Date', defaultValue: 'THU 19', defaultProgress: 0.50, arcCompatible: false },
+  { id: 'date', widgetNumber: 2, label: 'Date', defaultValue: 'SAT 19 DEC', defaultProgress: 0.50, arcCompatible: false },
   { id: 'temp', widgetNumber: 3, label: 'Temperature', defaultValue: '19°C', defaultProgress: 0.50, arcCompatible: false },
   { id: 'body_battery', widgetNumber: 4, label: 'Body Battery', defaultValue: '80', defaultProgress: 0.80, arcCompatible: true },
   { id: 'battery', widgetNumber: 5, label: 'Battery', defaultValue: '85%', defaultProgress: 0.85, arcCompatible: true },

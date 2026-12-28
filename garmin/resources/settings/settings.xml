@@ -54,6 +54,22 @@
         <settingConfig type="boolean"/>
     </setting>
 
+    <setting propertyKey="@Properties.clockSize" title="@Strings.SetClockSize">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ClockSizeStandard</listEntry>
+            <listEntry value="1">@Strings.ClockSizeLarge</listEntry>
+            <listEntry value="2">@Strings.ClockSizeMax</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.digitWidth" title="@Strings.SetDigitWidth">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DigitWidth100</listEntry>
+            <listEntry value="1">@Strings.DigitWidth115</listEntry>
+            <listEntry value="2">@Strings.DigitWidth130</listEntry>
+        </settingConfig>
+    </setting>
+
     <setting propertyKey="@Properties.timeFormat" title="@Strings.SetTimeFormat">
         <settingConfig type="list">
             <listEntry value="0">@Strings.TimeSystem</listEntry>
@@ -76,6 +92,8 @@
             <listEntry value="1">@Strings.DateDowDay</listEntry>
             <listEntry value="2">@Strings.DateDayMon</listEntry>
             <listEntry value="3">@Strings.DateMonDay</listEntry>
+            <listEntry value="4">@Strings.DateDowDayMon</listEntry>
+            <listEntry value="5">@Strings.DateDowMonDay</listEntry>
         </settingConfig>
     </setting>
 

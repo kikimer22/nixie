@@ -13,7 +13,11 @@ import {
   AOD_ORBIT,
   AOD_RING_INNER_R,
   AOD_RING_OUTER_R,
+  CLOCK_SIZE_OPTIONS,
   DATE_LINE_Y,
+  DEFAULT_CLOCK_SIZE,
+  DEFAULT_DIGIT_WIDTH,
+  DIGIT_WIDTH_OPTIONS,
   GARMIN_CENTER,
   GARMIN_SCREEN,
   HEADER_DATE_LEFT_X,
@@ -74,6 +78,8 @@ export interface WatchRenderOptions {
   lampHex: string;
   colonVisible: boolean;
   showDialBackdrop: boolean;
+  clockSize?: number;
+  digitWidth?: number;
   aodShiftMode: AodShiftMode;
   activeBrightness?: number;
   aodBrightness?: number;
@@ -286,10 +292,13 @@ export function drawTubeLToContext(
   lampRgb: RgbTuple,
   x: number,
   y: number,
-  layerAlphas?: { shell: number; glow: number; digit: number; digitRgbOverride?: RgbTuple }
+  layerAlphas?: { shell: number; glow: number; digit: number; digitRgbOverride?: RgbTuple },
+  digitWidthScale = 1
 ): void {
   const [tw] = TUBE_L.tube;
+  const [dw] = TUBE_L.digit;
   const [wx, wy] = TUBE_L.window;
+  const digitCenterX = wx + dw / 2;
   const deepPlasmaRgb: RgbTuple = [
     Math.min(255, Math.round(lampRgb[0] * 0.91)),
     Math.round(lampRgb[1] * 0.32),
@@ -309,6 +318,21 @@ export function drawTubeLToContext(
   const digitImg = hasDigit ? bundle.garmin[`digit_${digit}_l`] : undefined;
 
   if (!back || !front || (hasDigit && (!glowImg || !digitImg))) return;
+
+  const drawWidened = (
+    target: CanvasRenderingContext2D,
+    src: CanvasImageSource
+  ) => {
+    if (digitWidthScale === 1) {
+      target.drawImage(src, wx, wy);
+      return;
+    }
+    target.save();
+    target.translate(digitCenterX, wy);
+    target.scale(digitWidthScale, 1);
+    target.drawImage(src, -dw / 2, 0);
+    target.restore();
+  };
 
   ctx.save();
   ctx.translate(x, y);
@@ -340,7 +364,7 @@ export function drawTubeLToContext(
     ctx.globalAlpha = shellAlpha;
     if (glowAlpha >= 0.999) {
       const tintedWire = getTintedCanvas(wireStack, wireRgb, 'wire-stack-unified');
-      ctx.drawImage(tintedWire, wx, wy);
+      drawWidened(ctx, tintedWire);
     } else {
       const wireW = wireStack.naturalWidth || wireStack.width;
       const wireH = wireStack.naturalHeight || wireStack.height;
@@ -353,7 +377,7 @@ export function drawTubeLToContext(
         wCtx.fillRect(0, 0, wireW, wireH);
         wCtx.globalCompositeOperation = 'source-over';
       }
-      ctx.drawImage(wireBuf, wx, wy);
+      drawWidened(ctx, wireBuf);
     }
     ctx.restore();
   }
@@ -363,12 +387,12 @@ export function drawTubeLToContext(
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = glowAlpha * 0.96;
     const tintedDeep = getTintedCanvas(glowImg, deepPlasmaRgb, `L-deep-${digit}`);
-    ctx.drawImage(tintedDeep, wx, wy);
+    drawWidened(ctx, tintedDeep);
 
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = glowAlpha * 0.80;
     const tintedGlow = getTintedCanvas(glowImg, lampRgb, `L-glow-${digit}`);
-    ctx.drawImage(tintedGlow, wx, wy);
+    drawWidened(ctx, tintedGlow);
     ctx.restore();
   }
 
@@ -376,12 +400,12 @@ export function drawTubeLToContext(
     ctx.save();
     ctx.globalAlpha = digitAlpha;
     const tintedDigitLamp = getTintedCanvas(digitImg, lampRgb, `L-digit-lamp-${digit}`);
-    ctx.drawImage(tintedDigitLamp, wx, wy);
+    drawWidened(ctx, tintedDigitLamp);
 
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = digitAlpha * 0.72;
     const tintedCore = getTintedCanvas(digitImg, hotCoreRgb, `L-digit-core-${digit}`);
-    ctx.drawImage(tintedCore, wx, wy);
+    drawWidened(ctx, tintedCore);
     ctx.restore();
   }
 
@@ -814,10 +838,7 @@ export function renderGarminPreview(
   const dataColorMode: DataColorMode = options.dataColorMode ?? 'accent';
 
   const [cx, cy] = GARMIN_CENTER;
-  const xs = TUBE_L.tubeXs;
-  const y0 = TUBE_L.blockY;
-  const colX = TUBE_L.colonX;
-  const [wx, wy] = TUBE_L.window;
+  const [, wy] = TUBE_L.window;
   const t = clamp01(options.activeMix);
 
   // Zero-shift guarantee: burn-in shift ONLY applies silently while resting in deep AOD (t === 0).
@@ -851,6 +872,43 @@ export function renderGarminPreview(
   const glowAlpha = clamp01((t - 0.45) / 0.55);
   const widgetsAlpha = clamp01((t - 0.38) / 0.62);
 
+  const sizePreset =
+    CLOCK_SIZE_OPTIONS.find((p) => p.id === (options.clockSize ?? DEFAULT_CLOCK_SIZE)) ??
+    CLOCK_SIZE_OPTIONS[DEFAULT_CLOCK_SIZE];
+  const widthPreset =
+    DIGIT_WIDTH_OPTIONS.find((p) => p.id === (options.digitWidth ?? DEFAULT_DIGIT_WIDTH)) ??
+    DIGIT_WIDTH_OPTIONS[DEFAULT_DIGIT_WIDTH];
+  const {
+    scaleX: clockSx,
+    scaleY: clockSy,
+    shiftY: clockShiftY,
+    pairGap,
+    colonGap,
+  } = sizePreset;
+  const digitWScale = widthPreset.widthScale;
+  const [tubeW, tubeH] = TUBE_L.tube;
+  const [digitW, digitH] = TUBE_L.digit;
+  const SHELL_OPAQUE_W = 74;
+  const SHELL_CENTER_X = 43.5;
+  const DIGIT_CENTER_LOCAL_X = 44.0;
+  const COLON_CENTER_X = 8.0;
+  const COLON_DOT_CENTER_X = 8.5;
+  const scaledTubeOpaqueW = SHELL_OPAQUE_W * clockSx;
+  const t1Center = cx - colonGap / 2 - scaledTubeOpaqueW / 2;
+  const t2Center = cx + colonGap / 2 + scaledTubeOpaqueW / 2;
+  const tubeCenters = [
+    t1Center - pairGap - scaledTubeOpaqueW,
+    t1Center,
+    t2Center,
+    t2Center + pairGap + scaledTubeOpaqueW,
+  ];
+  const blockTopY = cy + clockShiftY - (tubeH * clockSy) / 2;
+  const digitTopY = cy + clockShiftY + (wy - tubeH / 2) * clockSy;
+  const guideLeft = Math.round(tubeCenters[0] - (SHELL_OPAQUE_W / 2) * clockSx);
+  const guideRight = Math.round(tubeCenters[3] + (SHELL_OPAQUE_W / 2) * clockSx);
+  const guideTop = Math.round(cy + clockShiftY + (7 - tubeH / 2) * clockSy);
+  const guideBot = Math.round(cy + clockShiftY + (165 - tubeH / 2) * clockSy);
+
   if (options.showDialBackdrop && shellAlpha > 0.005 && bundle.garmin.dial_bg_l) {
     ctx.save();
     ctx.globalAlpha = shellAlpha;
@@ -859,7 +917,8 @@ export function renderGarminPreview(
     if (glowAlpha > 0.005) {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'screen';
-      const spill = ctx.createRadialGradient(cx, y0 + 83, 28, cx, y0 + 83, 195);
+      const spillY = cy + clockShiftY;
+      const spill = ctx.createRadialGradient(cx, spillY, 28, cx, spillY, 195);
       spill.addColorStop(0, rgbCss(lamp, 0.09 * glowAlpha));
       spill.addColorStop(0.6, rgbCss(lamp, 0.025 * glowAlpha));
       spill.addColorStop(1, rgbCss(lamp, 0));
@@ -870,31 +929,61 @@ export function renderGarminPreview(
   }
 
   if (shellAlpha > 0.005 || activeDigitAlpha > 0.005 || glowAlpha > 0.005) {
-    xs.forEach((x, idx) => {
-      drawTubeLToContext(ctx, bundle, options.digits[idx], lamp, x, y0, {
-        shell: shellAlpha,
-        glow: glowAlpha,
-        digit: activeDigitAlpha,
-      });
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    tubeCenters.forEach((tubeCenterX, idx) => {
+      const drawLeft = Math.round(tubeCenterX - SHELL_CENTER_X * clockSx);
+      ctx.save();
+      ctx.translate(drawLeft, Math.round(blockTopY));
+      ctx.scale(clockSx, clockSy);
+      drawTubeLToContext(
+        ctx,
+        bundle,
+        options.digits[idx],
+        lamp,
+        0,
+        0,
+        {
+          shell: shellAlpha,
+          glow: glowAlpha,
+          digit: activeDigitAlpha,
+        },
+        digitWScale
+      );
+      ctx.restore();
     });
 
     if (shellAlpha > 0.005 && bundle.garmin.colon_shell_l) {
       ctx.save();
       ctx.globalAlpha = shellAlpha;
-      ctx.drawImage(bundle.garmin.colon_shell_l, colX, y0);
+      const colonShellX = Math.round(cx - COLON_CENTER_X * clockSx);
+      ctx.drawImage(
+        bundle.garmin.colon_shell_l,
+        colonShellX,
+        Math.round(blockTopY),
+        Math.round(TUBE_L.colon[0] * clockSx),
+        Math.round(tubeH * clockSy)
+      );
       ctx.restore();
     }
 
     if (options.colonVisible) {
       const hotCore = mixRgb(lamp, [255, 249, 240], 0.54);
+      const dotX = Math.round(cx - COLON_DOT_CENTER_X * clockSx);
+      const dotY = Math.round(digitTopY);
+      const dotW = Math.round(TUBE_L.colon[0] * clockSx);
+      const dotH = Math.round(digitH * clockSy);
       if (glowAlpha > 0.005 && bundle.garmin.glow_colon_l) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = glowAlpha * 0.92;
         ctx.drawImage(
           getTintedCanvas(bundle.garmin.glow_colon_l, lamp, 'L-glow-colon'),
-          colX,
-          y0 + wy
+          dotX,
+          dotY,
+          dotW,
+          dotH
         );
         ctx.restore();
       }
@@ -903,12 +992,15 @@ export function renderGarminPreview(
         ctx.globalAlpha = activeDigitAlpha;
         ctx.drawImage(
           getTintedCanvas(bundle.garmin.colon_l, hotCore, 'L-colon'),
-          colX,
-          y0 + wy
+          dotX,
+          dotY,
+          dotW,
+          dotH
         );
         ctx.restore();
       }
     }
+    ctx.restore();
   }
 
   const rawAodFactor = options.aodBrightness ?? AOD_DEFAULT_BRIGHTNESS;
@@ -916,21 +1008,40 @@ export function renderGarminPreview(
 
   if (aodAlpha > 0.005) {
     const aodRgb = mixRgb([0, 0, 0], baseLamp, aodFactor);
+    const totalSx = clockSx * digitWScale;
+    const isTransformedAod = sizePreset.id > 0 || widthPreset.id > 0;
+    const drawW = Math.round(digitW * totalSx);
+    const drawH = Math.round(digitH * clockSy);
+    const drawY = Math.round(digitTopY + oy);
     ctx.save();
     ctx.globalAlpha = aodAlpha;
+    if (isTransformedAod) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+    }
     options.digits.forEach((d, idx) => {
       if (d < 0) return;
       const sp = bundle.garmin[`aod_digit_${d}`];
       if (!sp) return;
       const tinted = getTintedCanvas(sp, aodRgb, `aod-${d}`);
-      ctx.drawImage(tinted, Math.round(xs[idx] + wx + ox), Math.round(y0 + wy + oy));
+      const drawX = Math.round(
+        tubeCenters[idx] + (DIGIT_CENTER_LOCAL_X - SHELL_CENTER_X) * clockSx - (digitW * totalSx) / 2 + ox
+      );
+      if (isTransformedAod) {
+        ctx.drawImage(tinted, drawX, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(tinted, drawX, drawY);
+      }
     });
 
+    const aodColonR = sizePreset.id === 2 ? 4 : AOD_COLON_RADIUS;
     ctx.strokeStyle = rgbCss(aodRgb, 1);
     ctx.lineWidth = 1;
     for (const dy of AOD_COLON_YS) {
+      const scaledY =
+        sizePreset.id > 0 ? Math.round(cy + clockShiftY + (dy - cy) * clockSy) : dy;
       ctx.beginPath();
-      ctx.arc(Math.round(cx + ox), Math.round(dy + oy), AOD_COLON_RADIUS, 0, Math.PI * 2);
+      ctx.arc(Math.round(cx + ox), Math.round(scaledY + oy), aodColonR, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -1061,12 +1172,12 @@ export function renderGarminPreview(
     ctx.lineTo(GARMIN_SCREEN[0] - 95, TOP_CLEARANCE_Y);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(251, 146, 60, 0.45)';
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.55)';
     ctx.strokeRect(
-      TUBE_L.tubeXs[0] + 0.5,
-      TUBE_L.blockY + 0.5,
-      TUBE_L.block[0] - 1,
-      TUBE_L.block[1] - 1
+      guideLeft + 0.5,
+      guideTop + 0.5,
+      guideRight - guideLeft - 1,
+      guideBot - guideTop - 1
     );
     ctx.restore();
   }

@@ -79,6 +79,9 @@ class DataService {
         _frameActivityInfo = null;
         _cachedDateMinute = -1;
         _cachedTempKey = SENTINEL;
+        if (_cachedWeatherTempC == null) {
+            _lastWeatherSec = -1;
+        }
         for (var i = 0; i < 10; i++) {
             _cachedKeys[i] = SENTINEL;
             _cachedGoals[i] = SENTINEL;
@@ -194,7 +197,8 @@ class DataService {
                 }
             }
         }
-        if ((Time.now().value() - _lastWeatherSec) >= _weatherRetrySec) {
+        var nowSec = Time.now().value();
+        if (_lastWeatherSec < 0 || nowSec < _lastWeatherSec || (nowSec - _lastWeatherSec) >= _weatherRetrySec) {
             _lastWeatherSec = -1;
         }
     }
@@ -488,7 +492,7 @@ class DataService {
         var tempC = toFloatOrNull(_compValues[idx]);
         if (tempC == null && (Toybox has :Weather)) {
             var nowSec = Time.now().value();
-            if (_lastWeatherSec < 0 || (nowSec - _lastWeatherSec) >= _weatherRetrySec) {
+            if (_lastWeatherSec < 0 || nowSec < _lastWeatherSec || (nowSec - _lastWeatherSec) >= _weatherRetrySec) {
                 _lastWeatherSec = nowSec;
                 _cachedWeatherTempC = null;
                 _weatherRetrySec = 30;
@@ -540,25 +544,25 @@ class DataService {
         var dayStr = med.day.toString();
         var formatted = "";
 
-        if (dateFormat == 1) {
+        if (dateFormat == 1 || dateFormat == 4 || dateFormat == 5) {
             var dowStr = "";
             if (med.day_of_week instanceof Lang.String) {
                 dowStr = Utf8Util.toUpperTrimmed(med.day_of_week as String, 3);
             } else {
-                var sh = Gregorian.info(now, Time.FORMAT_SHORT);
-                var dowIdx = (sh.day_of_week as Number) - 1;
+                var shDow = Gregorian.info(now, Time.FORMAT_SHORT);
+                var dowIdx = (shDow.day_of_week as Number) - 1;
                 dowStr = (dowIdx >= 0 && dowIdx < 7) ? FALLBACK_DOW[dowIdx] : "DAY";
             }
-            formatted = dowStr + " " + dayStr;
-        } else {
-            var monStr = "";
-            if (med.month instanceof Lang.String) {
-                monStr = Utf8Util.toUpperTrimmed(med.month as String, 3);
+            if (dateFormat == 1) {
+                formatted = dowStr + " " + dayStr;
             } else {
-                var sh = Gregorian.info(now, Time.FORMAT_SHORT);
-                var monIdx = (sh.month as Number) - 1;
-                monStr = (monIdx >= 0 && monIdx < 12) ? FALLBACK_MON[monIdx] : "MON";
+                var monStrW = resolveMonthShort(med, now);
+                formatted = (dateFormat == 5)
+                    ? (dowStr + " " + monStrW + " " + dayStr)
+                    : (dowStr + " " + dayStr + " " + monStrW);
             }
+        } else {
+            var monStr = resolveMonthShort(med, now);
             formatted = (dateFormat == 2) ? (dayStr + " " + monStr) : (monStr + " " + dayStr);
         }
 
@@ -566,6 +570,15 @@ class DataService {
         _cachedDateFmt = dateFormat;
         snap.set(formatted, 0.0f, false);
         return snap;
+    }
+
+    private function resolveMonthShort(med as Gregorian.Info, now as Time.Moment) as String {
+        if (med.month instanceof Lang.String) {
+            return Utf8Util.toUpperTrimmed(med.month as String, 3);
+        }
+        var sh = Gregorian.info(now, Time.FORMAT_SHORT);
+        var monIdx = (sh.month as Number) - 1;
+        return (monIdx >= 0 && monIdx < 12) ? FALLBACK_MON[monIdx] : "MON";
     }
 
     private function metricToComplicationType(metric as Number) as Complications.Type? {

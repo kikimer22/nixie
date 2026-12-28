@@ -8,6 +8,8 @@
     <property id="idleDimMode" type="number">2</property>
     <property id="widgetAccent" type="number">0</property>
     <property id="showDialBackdrop" type="boolean">true</property>
+    <property id="clockSize" type="number">1</property>
+    <property id="digitWidth" type="number">0</property>
     <property id="timeFormat" type="number">0</property>
     <property id="leadingZero" type="boolean">true</property>
     <property id="colonBlink" type="boolean">true</property>
@@ -25,5 +27,5 @@
     <property id="aodSlot2" type="number">-1</property>
     <property id="aodSlot3" type="number">-1</property>
     <property id="aodSlot4" type="number">-1</property>
-    <property id="widgetDefaultsVersion" type="number">5</property>
+    <property id="widgetDefaultsVersion" type="number">6</property>
 </properties>
